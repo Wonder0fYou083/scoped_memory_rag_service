@@ -34,6 +34,37 @@ class ConversationEvent:
             raise ValueError("content cannot be empty")
 
 @dataclass(slots=True, frozen=True)
+class MemoryKey:
+    user_id: int
+    scope: MemoryScope
+    slot: str
+    game_id: str | None = None
+    teammate_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.user_id > 0:
+            raise ValueError("user id cannot be less than 1")
+        
+        if not self.slot.strip():
+            raise ValueError("slot cannot be empty")
+        
+        game_scopes = {
+            MemoryScope.USER_GAME,
+            MemoryScope.TEAMMATE_GAME,
+        }
+
+        teammate_scopes = {
+            MemoryScope.TEAMMATE_GLOBAL,
+            MemoryScope.TEAMMATE_GAME,
+        }
+
+        if self.scope in game_scopes and self.game_id is None:
+            raise ValueError("game scope requires game_id")
+
+        if self.scope in teammate_scopes and self.teammate_id is None:
+            raise ValueError("teammate scope requires teammate_id")
+
+@dataclass(slots=True, frozen=True)
 class MemoryCandidate:
     user_id: int
     scope: MemoryScope
@@ -78,6 +109,47 @@ class MemoryCandidate:
 
         if self.scope in teammate_scopes and self.teammate_id is None:
             raise ValueError("teammate scope requires teammate_id")
+
+    def to_key(self) -> MemoryKey:
+        return MemoryKey(self.user_id, self.scope, 
+                         self.slot, self.game_id, 
+                         self.teammate_id)
+
+@dataclass(slots=True, frozen=True)
+class StoredMemory:
+    memory_id: str
+    key: MemoryKey
+    value: str
+    content: str
+    confidence: float
+    importance: float
+    source_event_ids: tuple[str, ...]
+    created_at: datetime
+    updated_at: datetime
+    expires_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        if not self.memory_id.strip():
+            raise ValueError("memory id cannot be empty")
+        if not self.value.strip():
+            raise ValueError("value cannot be empty")
+        if not self.content.strip():
+            raise ValueError("content cannot be empty")
+        if not 0 <= self.confidence <= 1:
+            raise ValueError("confidence must be within [0, 1]")
+        if not 0 <= self.importance <= 1:
+            raise ValueError("importance must be within [0, 1]")
+        if self.updated_at < self.created_at:
+            raise ValueError("updated_at cannot be before created_at")
+        if self.expires_at and self.expires_at < self.created_at:
+            raise ValueError("expires_at cannot be before created_at")
+
+    def is_expired(self, at: datetime) -> bool:
+        if not self.expires_at:
+            return False
+        return self.expires_at < at
+
+    
 
 
         

@@ -8,6 +8,7 @@ from scoped_memory.models import (
     MemoryCandidate,
     MemoryScope,
     SpeakerType,
+    StoredMemory
 )
 
 
@@ -166,3 +167,88 @@ def test_conversation_event_is_immutable():
 
     with pytest.raises(FrozenInstanceError):
         event.content = "Modified content"
+
+def test_same_slot_and_scope_produce_same_key():
+    old = make_candidate(
+        scope=MemoryScope.TEAMMATE_GAME,
+        value="sniper",
+        game_id="cod",
+        teammate_id=250,
+    )
+
+    new = make_candidate(
+        scope=MemoryScope.TEAMMATE_GAME,
+        value="assault_rifle",
+        game_id="cod",
+        teammate_id=250,
+    )
+
+    assert old.to_key() == new.to_key()
+
+def test_different_teammates_produce_different_keys():
+    first = make_candidate(
+        scope=MemoryScope.TEAMMATE_GAME,
+        game_id="cod",
+        teammate_id=250,
+    )
+
+    second = make_candidate(
+        scope=MemoryScope.TEAMMATE_GAME,
+        game_id="cod",
+        teammate_id=300,
+    )
+
+    assert first.to_key() != second.to_key()
+
+def test_memory_key_is_hashable():
+    candidate = make_candidate()
+    key = candidate.to_key()
+
+    memories = {key: "sniper"}
+
+    assert memories[key] == "sniper"
+
+def test_updated_at_cannot_be_before_created_at():
+    created_at = datetime(2026, 7, 24, tzinfo=timezone.utc)
+    updated_at = datetime(2026, 7, 23, tzinfo=timezone.utc)
+
+    with pytest.raises(
+        ValueError,
+        match="updated_at cannot be before created_at",
+    ):
+        StoredMemory(
+            memory_id="memory-1",
+            key=make_candidate().to_key(),
+            value="sniper",
+            content="User prefers playing sniper.",
+            confidence=0.9,
+            importance=0.8,
+            source_event_ids=("event-1",),
+            created_at=created_at,
+            updated_at=updated_at,
+        )
+
+def test_memory_expiration():
+    created_at = datetime(2026, 7, 20, tzinfo=timezone.utc)
+    expires_at = datetime(2026, 7, 25, tzinfo=timezone.utc)
+
+    memory = StoredMemory(
+        memory_id="memory-1",
+        key=make_candidate().to_key(),
+        value="sniper",
+        content="User prefers playing sniper.",
+        confidence=0.9,
+        importance=0.8,
+        source_event_ids=("event-1",),
+        created_at=created_at,
+        updated_at=created_at,
+        expires_at=expires_at,
+    )
+
+    assert not memory.is_expired(
+        datetime(2026, 7, 24, tzinfo=timezone.utc)
+    )
+    assert memory.is_expired(
+        datetime(2026, 7, 26, tzinfo=timezone.utc)
+    )
+
