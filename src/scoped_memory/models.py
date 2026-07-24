@@ -149,7 +149,85 @@ class StoredMemory:
             return False
         return self.expires_at <= at
 
-    
+
+@dataclass(slots=True, frozen=True)
+class SessionParticipant:
+    speaker_ref: str
+    user_id: int
+    display_name: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.speaker_ref.strip():
+            raise ValueError("speaker_ref cannot be empty")
+
+        if self.user_id <= 0:
+            raise ValueError("participant user_id must be positive")
+
+        if (
+            self.display_name is not None
+            and not self.display_name.strip()
+        ):
+            raise ValueError(
+                "display_name cannot be empty"
+            )
+
+@dataclass(slots=True, frozen=True)
+class ConversationSession:
+    session_id: str
+    owner_user_id: int
+    started_at: datetime
+    game_id: str | None = None
+    participants: tuple[SessionParticipant, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.session_id.strip():
+            raise ValueError("session_id cannot be empty")
+
+        if self.owner_user_id <= 0:
+            raise ValueError(
+                "owner_user_id must be positive"
+            )
+
+        if self.game_id is not None and not self.game_id.strip():
+            raise ValueError("game_id cannot be empty")
+
+        speaker_refs = [
+            participant.speaker_ref
+            for participant in self.participants
+        ]
+
+        if len(speaker_refs) != len(set(speaker_refs)):
+            raise ValueError(
+                "participant speaker_ref must be unique"
+            )
+
+        if any(
+            participant.user_id == self.owner_user_id
+            for participant in self.participants
+        ):
+            raise ValueError(
+                "owner cannot also be a teammate participant"
+            )
+
+    def participant_by_ref(
+        self,
+        speaker_ref: str,
+    ) -> SessionParticipant | None:
+        return next(
+            (
+                participant
+                for participant in self.participants
+                if participant.speaker_ref == speaker_ref
+            ),
+            None,
+        )
+
+    @property
+    def teammate_ids(self) -> tuple[int, ...]:
+        return tuple(
+            participant.user_id
+            for participant in self.participants
+        )
 
 
         
