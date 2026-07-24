@@ -147,7 +147,7 @@ class StoredMemory:
     def is_expired(self, at: datetime) -> bool:
         if not self.expires_at:
             return False
-        return self.expires_at < at
+        return self.expires_at <= at
 
     
 
