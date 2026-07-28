@@ -9,9 +9,15 @@ from threading import RLock
 from uuid import uuid4
 
 from scoped_memory.models import (
+    ConversationEvent,
+    ConversationSession,
+    ManagedConversationSession,
     MemoryCandidate,
     MemoryKey,
     MemoryScope,
+    SessionParticipant,
+    SessionStatus,
+    SpeakerType,
     StoredMemory,
 )
 
@@ -38,9 +44,9 @@ class SQLiteMemoryRepository:
             version = int(
                 self._connection.execute("PRAGMA user_version").fetchone()[0]
             )
-            if version > 1:
+            if version > 2:
                 raise RuntimeError(
-                    f"database schema version {version} is newer than supported version 1"
+                    f"database schema version {version} is newer than supported version 2"
                 )
             self._connection.execute(
                 """
@@ -68,7 +74,48 @@ class SQLiteMemoryRepository:
             self._connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_memories_user ON memories(user_id)"
             )
-            self._connection.execute("PRAGMA user_version=1")
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS conversation_sessions (
+                    owner_user_id INTEGER NOT NULL CHECK (owner_user_id > 0),
+                    session_id TEXT NOT NULL,
+                    started_at TEXT NOT NULL,
+                    game_id TEXT,
+                    participants TEXT NOT NULL DEFAULT '[]',
+                    status TEXT NOT NULL DEFAULT 'active',
+                    created_at TEXT NOT NULL,
+                    finalized_at TEXT,
+                    extracted_count INTEGER,
+                    selected_count INTEGER,
+                    memory_ids TEXT NOT NULL DEFAULT '[]',
+                    PRIMARY KEY(owner_user_id, session_id)
+                )
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS conversation_events (
+                    owner_user_id INTEGER NOT NULL CHECK (owner_user_id > 0),
+                    event_id TEXT NOT NULL,
+                    session_id TEXT NOT NULL,
+                    speaker TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    speaker_ref TEXT,
+                    PRIMARY KEY(owner_user_id, event_id),
+                    FOREIGN KEY(owner_user_id, session_id)
+                        REFERENCES conversation_sessions(owner_user_id, session_id)
+                        ON DELETE CASCADE
+                )
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_conversation_events_session
+                ON conversation_events(owner_user_id, session_id, created_at)
+                """
+            )
+            self._connection.execute("PRAGMA user_version=2")
 
     def upsert(
         self,
@@ -231,6 +278,200 @@ class SQLiteMemoryRepository:
             return None
         return self.get_by_id(user_id=user_id, memory_id=memory_id)
 
+    def create_session(
+        self, session: ConversationSession, *, created_at: datetime
+    ) -> ManagedConversationSession:
+        participants = json.dumps(
+            [
+                {
+                    "speaker_ref": item.speaker_ref,
+                    "user_id": item.user_id,
+                    "display_name": item.display_name,
+                }
+                for item in session.participants
+            ],
+            ensure_ascii=False,
+        )
+        with self._lock, self._connection:
+            existing = self._connection.execute(
+                """
+                SELECT * FROM conversation_sessions
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (session.owner_user_id, session.session_id),
+            ).fetchone()
+            if existing is not None:
+                managed = self._session_from_row(existing)
+                if managed.session != session:
+                    raise ValueError("session_id already exists with different metadata")
+                return managed
+            self._connection.execute(
+                """
+                INSERT INTO conversation_sessions (
+                    owner_user_id, session_id, started_at, game_id, participants,
+                    status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    session.owner_user_id,
+                    session.session_id,
+                    _serialize_datetime(session.started_at),
+                    session.game_id,
+                    participants,
+                    SessionStatus.ACTIVE.value,
+                    _serialize_datetime(created_at),
+                ),
+            )
+        managed = self.get_session(
+            user_id=session.owner_user_id, session_id=session.session_id
+        )
+        if managed is None:  # pragma: no cover - defensive database invariant
+            raise RuntimeError("created session could not be read back")
+        return managed
+
+    def get_session(
+        self, *, user_id: int, session_id: str
+    ) -> ManagedConversationSession | None:
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT * FROM conversation_sessions
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (user_id, session_id),
+            ).fetchone()
+        return self._session_from_row(row) if row is not None else None
+
+    def append_session_event(
+        self, event: ConversationEvent, *, max_events: int = 500
+    ) -> ConversationEvent:
+        with self._lock, self._connection:
+            session_row = self._connection.execute(
+                """
+                SELECT * FROM conversation_sessions
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (event.user_id, event.session_id),
+            ).fetchone()
+            if session_row is None:
+                raise KeyError("session not found")
+            managed = self._session_from_row(session_row)
+            if managed.status != SessionStatus.ACTIVE:
+                raise ValueError("session is already finalized")
+            duplicate = self._connection.execute(
+                """
+                SELECT * FROM conversation_events
+                WHERE owner_user_id=? AND event_id=?
+                """,
+                (event.user_id, event.event_id),
+            ).fetchone()
+            if duplicate is not None:
+                existing = self._event_from_row(duplicate)
+                if existing != event:
+                    raise ValueError("event_id already exists with different content")
+                return existing
+            count = int(
+                self._connection.execute(
+                    """
+                    SELECT COUNT(*) FROM conversation_events
+                    WHERE owner_user_id=? AND session_id=?
+                    """,
+                    (event.user_id, event.session_id),
+                ).fetchone()[0]
+            )
+            if count >= max_events:
+                raise ValueError(f"session cannot contain more than {max_events} events")
+            existing_events = self._list_session_events_locked(
+                user_id=event.user_id, session_id=event.session_id
+            )
+            managed.session.validate_events(tuple(existing_events + [event]))
+            self._connection.execute(
+                """
+                INSERT INTO conversation_events (
+                    owner_user_id, event_id, session_id, speaker, content,
+                    created_at, speaker_ref
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event.user_id,
+                    event.event_id,
+                    event.session_id,
+                    event.speaker.value,
+                    event.content,
+                    _serialize_datetime(event.created_at),
+                    event.speaker_ref,
+                ),
+            )
+        return event
+
+    def list_session_events(
+        self, *, user_id: int, session_id: str
+    ) -> list[ConversationEvent]:
+        with self._lock:
+            if self.get_session(user_id=user_id, session_id=session_id) is None:
+                raise KeyError("session not found")
+            return self._list_session_events_locked(
+                user_id=user_id, session_id=session_id
+            )
+
+    def _list_session_events_locked(
+        self, *, user_id: int, session_id: str
+    ) -> list[ConversationEvent]:
+        rows = self._connection.execute(
+            """
+            SELECT * FROM conversation_events
+            WHERE owner_user_id=? AND session_id=?
+            ORDER BY created_at, event_id
+            """,
+            (user_id, session_id),
+        ).fetchall()
+        return [self._event_from_row(row) for row in rows]
+
+    def finalize_managed_session(
+        self,
+        *,
+        user_id: int,
+        session_id: str,
+        finalized_at: datetime,
+        extracted_count: int,
+        selected_count: int,
+        memory_ids: tuple[str, ...],
+    ) -> ManagedConversationSession:
+        with self._lock, self._connection:
+            row = self._connection.execute(
+                """
+                SELECT * FROM conversation_sessions
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (user_id, session_id),
+            ).fetchone()
+            if row is None:
+                raise KeyError("session not found")
+            existing = self._session_from_row(row)
+            if existing.status == SessionStatus.FINALIZED:
+                return existing
+            self._connection.execute(
+                """
+                UPDATE conversation_sessions SET
+                    status=?, finalized_at=?, extracted_count=?, selected_count=?,
+                    memory_ids=?
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (
+                    SessionStatus.FINALIZED.value,
+                    _serialize_datetime(finalized_at),
+                    extracted_count,
+                    selected_count,
+                    json.dumps(memory_ids),
+                    user_id,
+                    session_id,
+                ),
+            )
+        managed = self.get_session(user_id=user_id, session_id=session_id)
+        if managed is None:  # pragma: no cover
+            raise RuntimeError("finalized session could not be read back")
+        return managed
+
     def health_check(self) -> bool:
         with self._lock:
             row = self._connection.execute("SELECT 1").fetchone()
@@ -285,4 +526,46 @@ class SQLiteMemoryRepository:
             ),
             embedding=tuple(json.loads(row["embedding"])),
             embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _session_from_row(row: sqlite3.Row) -> ManagedConversationSession:
+        participants = tuple(
+            SessionParticipant(
+                speaker_ref=item["speaker_ref"],
+                user_id=item["user_id"],
+                display_name=item.get("display_name"),
+            )
+            for item in json.loads(row["participants"])
+        )
+        return ManagedConversationSession(
+            session=ConversationSession(
+                session_id=row["session_id"],
+                owner_user_id=row["owner_user_id"],
+                started_at=datetime.fromisoformat(row["started_at"]),
+                game_id=row["game_id"],
+                participants=participants,
+            ),
+            status=SessionStatus(row["status"]),
+            created_at=datetime.fromisoformat(row["created_at"]),
+            finalized_at=(
+                datetime.fromisoformat(row["finalized_at"])
+                if row["finalized_at"] is not None
+                else None
+            ),
+            extracted_count=row["extracted_count"],
+            selected_count=row["selected_count"],
+            memory_ids=tuple(json.loads(row["memory_ids"])),
+        )
+
+    @staticmethod
+    def _event_from_row(row: sqlite3.Row) -> ConversationEvent:
+        return ConversationEvent(
+            event_id=row["event_id"],
+            session_id=row["session_id"],
+            user_id=row["owner_user_id"],
+            speaker=SpeakerType(row["speaker"]),
+            content=row["content"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            speaker_ref=row["speaker_ref"],
         )

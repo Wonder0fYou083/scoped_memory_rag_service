@@ -19,7 +19,9 @@ from scoped_memory.factory import ServiceContainer, build_services
 from scoped_memory.models import (
     ConversationEvent,
     ConversationSession,
+    ManagedConversationSession,
     SessionParticipant,
+    SessionStatus,
     SpeakerType,
     StoredMemory,
 )
@@ -63,6 +65,42 @@ class FinalizeSessionPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     session: SessionPayload
     events: list[EventPayload] = Field(min_length=1, max_length=500)
+    expires_at: datetime | None = None
+
+
+class CreateAgentSessionPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    session_id: str | None = Field(default=None, min_length=1, max_length=256)
+    owner_user_id: int | None = Field(default=None, gt=0)
+    started_at: datetime | None = None
+    game_id: str | None = Field(default=None, min_length=1, max_length=256)
+    participants: list[ParticipantPayload] = Field(default_factory=list, max_length=100)
+
+
+class AppendAgentEventPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    event_id: str | None = Field(default=None, min_length=1, max_length=256)
+    speaker: SpeakerType
+    content: str = Field(min_length=1, max_length=8_000)
+    created_at: datetime | None = None
+    speaker_ref: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class AgentTurnPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    event_id: str | None = Field(default=None, min_length=1, max_length=256)
+    speaker: Literal["user", "teammate"] = "user"
+    content: str = Field(min_length=1, max_length=8_000)
+    created_at: datetime | None = None
+    speaker_ref: str | None = Field(default=None, min_length=1, max_length=128)
+    query_text: str | None = Field(default=None, min_length=1, max_length=8_000)
+    top_k: int = Field(default=5, gt=0, le=100)
+    semantic_top_n: int = Field(default=20, gt=0, le=500)
+    min_score: float = Field(default=0.35, ge=0, le=1)
+
+
+class FinalizeManagedSessionPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     expires_at: datetime | None = None
 
 
@@ -135,6 +173,34 @@ def _hit_payload(hit: RetrievalHit) -> dict[str, Any]:
     }
 
 
+def _managed_session_payload(
+    managed: ManagedConversationSession, *, event_count: int | None = None
+) -> dict[str, Any]:
+    session = managed.session
+    result: dict[str, Any] = {
+        "session_id": session.session_id,
+        "owner_user_id": session.owner_user_id,
+        "started_at": session.started_at.isoformat(),
+        "game_id": session.game_id,
+        "participants": [
+            {
+                "speaker_ref": item.speaker_ref,
+                "user_id": item.user_id,
+                "display_name": item.display_name,
+            }
+            for item in session.participants
+        ],
+        "status": managed.status.value,
+        "created_at": managed.created_at.isoformat(),
+        "finalized_at": (
+            managed.finalized_at.isoformat() if managed.finalized_at else None
+        ),
+    }
+    if event_count is not None:
+        result["event_count"] = event_count
+    return result
+
+
 def _bearer_token(authorization: str | None) -> str:
     prefix = "Bearer "
     if authorization is None or not authorization.startswith(prefix):
@@ -162,7 +228,7 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Scoped Memory RAG",
-        version="0.3.0",
+        version="0.4.0",
         description="Long-term scoped memory API for conversational voice agents.",
         lifespan=lifespan,
     )
@@ -251,6 +317,19 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
 
         return dependency
 
+    def require_scopes(*scopes: str):
+        async def dependency(
+            context: AuthContext = Depends(current_context),
+        ) -> AuthContext:
+            missing = [scope for scope in scopes if not context.has_scope(scope)]
+            if missing:
+                raise HTTPException(
+                    status_code=403, detail=f"missing scope: {missing[0]}"
+                )
+            return context
+
+        return dependency
+
     @app.exception_handler(ValueError)
     async def value_error_handler(_request: Any, error: ValueError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": str(error)})
@@ -288,6 +367,257 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             "expires_in": payload.ttl_seconds,
             "user_id": payload.user_id,
             "scopes": payload.scopes,
+        }
+
+    async def managed_session_for(
+        *,
+        session_id: str,
+        context: AuthContext,
+        supplied_user_id: int | None,
+    ) -> ManagedConversationSession:
+        user_id = _resolve_user(context, supplied_user_id)
+        managed = await asyncio.to_thread(
+            services.repository.get_session,
+            user_id=user_id,
+            session_id=session_id,
+        )
+        if managed is None:
+            raise HTTPException(status_code=404, detail="session not found")
+        return managed
+
+    async def retrieve_for_managed_session(
+        managed: ManagedConversationSession,
+        *,
+        text: str,
+        top_k: int,
+        semantic_top_n: int,
+        min_score: float,
+    ):
+        query = RetrievalQuery(
+            user_id=managed.session.owner_user_id,
+            text=text,
+            game_id=managed.session.game_id,
+            teammate_ids=managed.session.teammate_ids,
+            top_k=top_k,
+            semantic_top_n=semantic_top_n,
+            min_score=min_score,
+        )
+        try:
+            result = await services.retrieval.retrieve(
+                query, at=datetime.now(timezone.utc)
+            )
+        except APIError as error:
+            raise HTTPException(
+                status_code=502, detail="embedding provider failed"
+            ) from error
+        if not result.reranker_succeeded and services.metrics is not None:
+            services.metrics.observe_rerank_fallback()
+        return result
+
+    @app.post("/v1/agent/sessions", status_code=201)
+    async def create_agent_session(
+        payload: CreateAgentSessionPayload,
+        context: AuthContext = Depends(require_scope("memory:write")),
+    ) -> dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        owner_user_id = _resolve_user(context, payload.owner_user_id)
+        session = ConversationSession(
+            session_id=payload.session_id or str(uuid4()),
+            owner_user_id=owner_user_id,
+            started_at=payload.started_at or now,
+            game_id=payload.game_id,
+            participants=tuple(
+                SessionParticipant(
+                    speaker_ref=item.speaker_ref,
+                    user_id=item.user_id,
+                    display_name=item.display_name,
+                )
+                for item in payload.participants
+            ),
+        )
+        managed = await asyncio.to_thread(
+            services.repository.create_session, session, created_at=now
+        )
+        return {"session": _managed_session_payload(managed, event_count=0)}
+
+    @app.get("/v1/agent/sessions/{session_id}")
+    async def get_agent_session(
+        session_id: str,
+        user_id: int | None = Query(default=None, gt=0),
+        context: AuthContext = Depends(require_scope("memory:read")),
+    ) -> dict[str, Any]:
+        managed = await managed_session_for(
+            session_id=session_id,
+            context=context,
+            supplied_user_id=user_id,
+        )
+        events = await asyncio.to_thread(
+            services.repository.list_session_events,
+            user_id=managed.session.owner_user_id,
+            session_id=session_id,
+        )
+        return {"session": _managed_session_payload(managed, event_count=len(events))}
+
+    @app.post("/v1/agent/sessions/{session_id}/events", status_code=201)
+    async def append_agent_event(
+        session_id: str,
+        payload: AppendAgentEventPayload,
+        user_id: int | None = Query(default=None, gt=0),
+        context: AuthContext = Depends(require_scope("memory:write")),
+    ) -> dict[str, Any]:
+        managed = await managed_session_for(
+            session_id=session_id,
+            context=context,
+            supplied_user_id=user_id,
+        )
+        event = ConversationEvent(
+            event_id=payload.event_id or str(uuid4()),
+            session_id=session_id,
+            user_id=managed.session.owner_user_id,
+            speaker=payload.speaker,
+            content=payload.content,
+            created_at=payload.created_at or datetime.now(timezone.utc),
+            speaker_ref=payload.speaker_ref,
+        )
+        try:
+            stored = await asyncio.to_thread(
+                services.repository.append_session_event, event
+            )
+        except KeyError as error:  # pragma: no cover - race with external storage
+            raise HTTPException(status_code=404, detail="session not found") from error
+        return {
+            "event": {
+                "event_id": stored.event_id,
+                "session_id": stored.session_id,
+                "speaker": stored.speaker.value,
+                "content": stored.content,
+                "created_at": stored.created_at.isoformat(),
+                "speaker_ref": stored.speaker_ref,
+            }
+        }
+
+    @app.post("/v1/agent/sessions/{session_id}/turn")
+    async def process_agent_turn(
+        session_id: str,
+        payload: AgentTurnPayload,
+        user_id: int | None = Query(default=None, gt=0),
+        context: AuthContext = Depends(
+            require_scopes("memory:read", "memory:write")
+        ),
+    ) -> dict[str, Any]:
+        managed = await managed_session_for(
+            session_id=session_id,
+            context=context,
+            supplied_user_id=user_id,
+        )
+        event = ConversationEvent(
+            event_id=payload.event_id or str(uuid4()),
+            session_id=session_id,
+            user_id=managed.session.owner_user_id,
+            speaker=SpeakerType(payload.speaker),
+            content=payload.content,
+            created_at=payload.created_at or datetime.now(timezone.utc),
+            speaker_ref=payload.speaker_ref,
+        )
+        await asyncio.to_thread(services.repository.append_session_event, event)
+        result = await retrieve_for_managed_session(
+            managed,
+            text=payload.query_text or payload.content,
+            top_k=payload.top_k,
+            semantic_top_n=payload.semantic_top_n,
+            min_score=payload.min_score,
+        )
+        prompt_messages = (
+            [{"role": "system", "content": result.context}]
+            if result.context
+            else []
+        )
+        return {
+            "session_id": session_id,
+            "event_id": event.event_id,
+            "context": result.context,
+            "prompt_messages": prompt_messages,
+            "hits": [_hit_payload(item) for item in result.hits],
+            "metrics": {
+                "eligible_count": result.eligible_count,
+                "semantic_candidate_count": result.semantic_candidate_count,
+                "latency_ms": result.latency_ms,
+                "reranker_model": result.reranker_model,
+                "reranker_succeeded": result.reranker_succeeded,
+            },
+        }
+
+    @app.post("/v1/agent/sessions/{session_id}/finalize")
+    async def finalize_agent_session(
+        session_id: str,
+        payload: FinalizeManagedSessionPayload,
+        user_id: int | None = Query(default=None, gt=0),
+        context: AuthContext = Depends(require_scope("memory:write")),
+    ) -> dict[str, Any]:
+        managed = await managed_session_for(
+            session_id=session_id,
+            context=context,
+            supplied_user_id=user_id,
+        )
+        if managed.status == SessionStatus.FINALIZED:
+            memories = [
+                memory
+                for memory_id in managed.memory_ids
+                for memory in [
+                    await asyncio.to_thread(
+                        services.repository.get_by_id,
+                        user_id=managed.session.owner_user_id,
+                        memory_id=memory_id,
+                    )
+                ]
+                if memory is not None
+            ]
+            return {
+                "session_id": session_id,
+                "status": managed.status.value,
+                "already_finalized": True,
+                "extracted_count": managed.extracted_count,
+                "selected_count": managed.selected_count,
+                "memories": [_memory_payload(item) for item in memories],
+            }
+        try:
+            events = await asyncio.to_thread(
+                services.repository.list_session_events,
+                user_id=managed.session.owner_user_id,
+                session_id=session_id,
+            )
+        except KeyError as error:  # pragma: no cover - race with external storage
+            raise HTTPException(status_code=404, detail="session not found") from error
+        if not events:
+            raise HTTPException(status_code=422, detail="session has no events")
+        now = datetime.now(timezone.utc)
+        try:
+            result = await services.memory.finalize_session(
+                managed.session,
+                tuple(events),
+                now=now,
+                expires_at=payload.expires_at,
+            )
+        except (APIError, MemoryExtractionError) as error:
+            raise HTTPException(
+                status_code=502, detail="memory extraction provider failed"
+            ) from error
+        finalized = await asyncio.to_thread(
+            services.repository.finalize_managed_session,
+            user_id=managed.session.owner_user_id,
+            session_id=session_id,
+            finalized_at=now,
+            extracted_count=result.extracted_count,
+            selected_count=result.selected_count,
+            memory_ids=tuple(item.memory_id for item in result.stored_memories),
+        )
+        return {
+            "session_id": session_id,
+            "status": finalized.status.value,
+            "already_finalized": False,
+            "extracted_count": result.extracted_count,
+            "selected_count": result.selected_count,
+            "memories": [_memory_payload(item) for item in result.stored_memories],
         }
 
     @app.post("/v1/sessions/finalize")

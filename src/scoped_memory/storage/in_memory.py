@@ -1,10 +1,15 @@
 from datetime import datetime
 from dataclasses import replace
+from threading import RLock
 from uuid import uuid4
 
 from scoped_memory.models import (
+    ConversationEvent,
+    ConversationSession,
+    ManagedConversationSession,
     MemoryCandidate,
     MemoryKey,
+    SessionStatus,
     StoredMemory,
 )
 
@@ -12,6 +17,9 @@ from scoped_memory.models import (
 class InMemoryMemoryRepository:
     def __init__(self) -> None:
         self._memories: dict[MemoryKey, StoredMemory] = {}
+        self._sessions: dict[tuple[int, str], ManagedConversationSession] = {}
+        self._events: dict[tuple[int, str], list[ConversationEvent]] = {}
+        self._lock = RLock()
 
     def upsert(
         self,
@@ -124,3 +132,86 @@ class InMemoryMemoryRepository:
 
     def health_check(self) -> bool:
         return True
+
+    def create_session(
+        self, session: ConversationSession, *, created_at: datetime
+    ) -> ManagedConversationSession:
+        key = (session.owner_user_id, session.session_id)
+        with self._lock:
+            existing = self._sessions.get(key)
+            if existing is not None:
+                if existing.session != session:
+                    raise ValueError("session_id already exists with different metadata")
+                return existing
+            managed = ManagedConversationSession(
+                session=session,
+                status=SessionStatus.ACTIVE,
+                created_at=created_at,
+            )
+            self._sessions[key] = managed
+            self._events[key] = []
+            return managed
+
+    def get_session(
+        self, *, user_id: int, session_id: str
+    ) -> ManagedConversationSession | None:
+        return self._sessions.get((user_id, session_id))
+
+    def append_session_event(
+        self, event: ConversationEvent, *, max_events: int = 500
+    ) -> ConversationEvent:
+        key = (event.user_id, event.session_id)
+        with self._lock:
+            managed = self._sessions.get(key)
+            if managed is None:
+                raise KeyError("session not found")
+            if managed.status != SessionStatus.ACTIVE:
+                raise ValueError("session is already finalized")
+            events = self._events[key]
+            existing = next((item for item in events if item.event_id == event.event_id), None)
+            if existing is not None:
+                if existing != event:
+                    raise ValueError("event_id already exists with different content")
+                return existing
+            if len(events) >= max_events:
+                raise ValueError(f"session cannot contain more than {max_events} events")
+            managed.session.validate_events(tuple(events + [event]))
+            events.append(event)
+            return event
+
+    def list_session_events(
+        self, *, user_id: int, session_id: str
+    ) -> list[ConversationEvent]:
+        key = (user_id, session_id)
+        if key not in self._sessions:
+            raise KeyError("session not found")
+        return list(self._events[key])
+
+    def finalize_managed_session(
+        self,
+        *,
+        user_id: int,
+        session_id: str,
+        finalized_at: datetime,
+        extracted_count: int,
+        selected_count: int,
+        memory_ids: tuple[str, ...],
+    ) -> ManagedConversationSession:
+        key = (user_id, session_id)
+        with self._lock:
+            existing = self._sessions.get(key)
+            if existing is None:
+                raise KeyError("session not found")
+            if existing.status == SessionStatus.FINALIZED:
+                return existing
+            managed = ManagedConversationSession(
+                session=existing.session,
+                status=SessionStatus.FINALIZED,
+                created_at=existing.created_at,
+                finalized_at=finalized_at,
+                extracted_count=extracted_count,
+                selected_count=selected_count,
+                memory_ids=memory_ids,
+            )
+            self._sessions[key] = managed
+            return managed

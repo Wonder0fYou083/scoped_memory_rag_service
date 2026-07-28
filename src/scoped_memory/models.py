@@ -13,6 +13,11 @@ class SpeakerType(str, Enum):
     SYSTEM = "system"
 
 
+class SessionStatus(str, Enum):
+    ACTIVE = "active"
+    FINALIZED = "finalized"
+
+
 class MemoryScope(str, Enum):
     USER_GLOBAL = "user_global"
     USER_GAME = "user_game"
@@ -264,3 +269,25 @@ class ConversationSession:
                 raise ValueError(
                     "teammate event speaker_ref must identify a session participant"
                 )
+
+
+@dataclass(slots=True, frozen=True)
+class ManagedConversationSession:
+    """A server-owned conversation and its memory-finalization state."""
+
+    session: ConversationSession
+    status: SessionStatus
+    created_at: datetime
+    finalized_at: datetime | None = None
+    extracted_count: int | None = None
+    selected_count: int | None = None
+    memory_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        _require_aware(self.created_at, "created_at")
+        if self.finalized_at is not None:
+            _require_aware(self.finalized_at, "finalized_at")
+        if self.status == SessionStatus.ACTIVE and self.finalized_at is not None:
+            raise ValueError("active session cannot have finalized_at")
+        if self.status == SessionStatus.FINALIZED and self.finalized_at is None:
+            raise ValueError("finalized session requires finalized_at")

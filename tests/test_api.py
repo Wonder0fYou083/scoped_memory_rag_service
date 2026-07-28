@@ -254,3 +254,159 @@ async def test_rate_limit_and_metrics_endpoint():
         assert second.status_code == 429
         metrics = await client.get("/metrics", headers=headers)
         assert "scoped_memory_http_requests_total" in metrics.text
+
+
+@pytest.mark.asyncio
+async def test_managed_agent_session_is_end_to_end_and_idempotent():
+    app = make_app(secure=True)
+    transport = httpx.ASGITransport(app=app)
+    master = {"Authorization": "Bearer test-secret"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        issued = await client.post(
+            "/v1/auth/token", json={"user_id": 105}, headers=master
+        )
+        headers = {"Authorization": f"Bearer {issued.json()['access_token']}"}
+
+        created = await client.post(
+            "/v1/agent/sessions",
+            json={
+                "session_id": "managed-1",
+                "started_at": NOW.isoformat(),
+                "game_id": "cod",
+                "participants": [{"speaker_ref": "bill", "user_id": 250}],
+            },
+            headers=headers,
+        )
+        assert created.status_code == 201
+        assert created.json()["session"]["owner_user_id"] == 105
+
+        turn = await client.post(
+            "/v1/agent/sessions/managed-1/turn",
+            json={
+                "event_id": "managed-event-1",
+                "content": "I prefer playing sniper with Bill.",
+                "created_at": NOW.isoformat(),
+                "min_score": 0,
+            },
+            headers=headers,
+        )
+        assert turn.status_code == 200
+        assert turn.json()["prompt_messages"] == []
+
+        recorded_reply = await client.post(
+            "/v1/agent/sessions/managed-1/events",
+            json={
+                "event_id": "managed-event-2",
+                "speaker": "agent",
+                "content": "I'll remember that preference.",
+                "created_at": NOW.isoformat(),
+            },
+            headers=headers,
+        )
+        assert recorded_reply.status_code == 201
+
+        finalized = await client.post(
+            "/v1/agent/sessions/managed-1/finalize", json={}, headers=headers
+        )
+        assert finalized.status_code == 200
+        assert finalized.json()["status"] == "finalized"
+        assert not finalized.json()["already_finalized"]
+        memory_id = finalized.json()["memories"][0]["memory_id"]
+
+        repeated = await client.post(
+            "/v1/agent/sessions/managed-1/finalize", json={}, headers=headers
+        )
+        assert repeated.status_code == 200
+        assert repeated.json()["already_finalized"]
+        assert repeated.json()["memories"][0]["memory_id"] == memory_id
+
+        second = await client.post(
+            "/v1/agent/sessions",
+            json={
+                "session_id": "managed-2",
+                "started_at": NOW.isoformat(),
+                "game_id": "cod",
+                "participants": [{"speaker_ref": "bill", "user_id": 250}],
+            },
+            headers=headers,
+        )
+        assert second.status_code == 201
+        retrieved = await client.post(
+            "/v1/agent/sessions/managed-2/turn",
+            json={
+                "event_id": "managed-event-3",
+                "content": "Which role should I play?",
+                "created_at": NOW.isoformat(),
+                "min_score": 0,
+            },
+            headers=headers,
+        )
+        assert retrieved.status_code == 200
+        assert retrieved.json()["context"].startswith("LONG-TERM MEMORY DATA")
+        assert retrieved.json()["prompt_messages"][0]["role"] == "system"
+
+
+@pytest.mark.asyncio
+async def test_managed_session_rejects_cross_user_and_conflicting_events():
+    app = make_app(secure=True)
+    transport = httpx.ASGITransport(app=app)
+    master = {"Authorization": "Bearer test-secret"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        token_105 = await client.post(
+            "/v1/auth/token", json={"user_id": 105}, headers=master
+        )
+        token_999 = await client.post(
+            "/v1/auth/token", json={"user_id": 999}, headers=master
+        )
+        owner = {"Authorization": f"Bearer {token_105.json()['access_token']}"}
+        attacker = {"Authorization": f"Bearer {token_999.json()['access_token']}"}
+        await client.post(
+            "/v1/agent/sessions",
+            json={
+                "session_id": "private-session",
+                "started_at": NOW.isoformat(),
+                "participants": [{"speaker_ref": "bill", "user_id": 250}],
+            },
+            headers=owner,
+        )
+
+        hidden = await client.get(
+            "/v1/agent/sessions/private-session", headers=attacker
+        )
+        assert hidden.status_code == 404
+
+        first = await client.post(
+            "/v1/agent/sessions/private-session/events",
+            json={
+                "event_id": "stable-id",
+                "speaker": "user",
+                "content": "first payload",
+                "created_at": NOW.isoformat(),
+            },
+            headers=owner,
+        )
+        assert first.status_code == 201
+        conflict = await client.post(
+            "/v1/agent/sessions/private-session/events",
+            json={
+                "event_id": "stable-id",
+                "speaker": "user",
+                "content": "tampered payload",
+                "created_at": NOW.isoformat(),
+            },
+            headers=owner,
+        )
+        assert conflict.status_code == 422
+
+        fake_teammate = await client.post(
+            "/v1/agent/sessions/private-session/events",
+            json={
+                "event_id": "fake-teammate",
+                "speaker": "teammate",
+                "speaker_ref": "not-in-session",
+                "content": "forged participant",
+                "created_at": NOW.isoformat(),
+            },
+            headers=owner,
+        )
+        assert fake_teammate.status_code == 422

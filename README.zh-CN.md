@@ -73,9 +73,22 @@ scoped-memory-api serve
 
 CLI 会自动加载项目根目录的 `.env`。OpenAPI 文档位于 `/docs`。
 
-## 语音智能体接入流程
+## 语音智能体如何接入
 
-主密钥只能保存在可信的语音后端中。针对每个终端用户签发一个短期访问令牌：
+本服务现在负责完整的**记忆生命周期**：在服务端保存实时会话、从会话自动确定
+检索作用域、返回可直接加入提示词的上下文，并在通话结束时提取持久记忆。现有语音
+后端仍负责音频、语音识别、对话模型和语音合成。
+
+运行流程如下：
+
+```text
+通话开始 -> 创建记忆会话
+用户说话 -> 发送 turn -> 获取 prompt_messages -> 调用公司的智能体模型
+智能体回复 -> 记录回复
+通话结束 -> finalize -> DeepSeek 提取并 upsert 持久记忆
+```
+
+主密钥只能保存在可信后端中。针对当前已登录的终端用户签发短期访问令牌：
 
 ```bash
 curl http://localhost:8080/v1/auth/token \
@@ -84,60 +97,81 @@ curl http://localhost:8080/v1/auth/token \
   -d '{"user_id":105,"ttl_seconds":900}'
 ```
 
-之后使用返回的 `access_token` 代表该用户调用服务。令牌中的 `sub` 声明是权威
-用户 ID；客户端无法通过修改 JSON 字段读取其他用户的记忆。
+后续所有请求都使用返回的 `access_token`。令牌中的 `sub` 是权威用户 ID。
 
-会话结束时：
+### 1. 通话开始时创建会话
 
 ```bash
-curl http://localhost:8080/v1/sessions/finalize \
+curl http://localhost:8080/v1/agent/sessions \
   -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "session": {
-      "session_id": "call-123",
-      "started_at": "2026-07-27T10:00:00+00:00",
-      "game_id": "cod",
-      "participants": [
-        {"speaker_ref":"bill","user_id":250,"display_name":"Bill"}
-      ]
-    },
-    "events": [
-      {
-        "event_id":"event-1",
-        "session_id":"call-123",
-        "speaker":"user",
-        "content":"I prefer playing sniper with Bill.",
-        "created_at":"2026-07-27T10:01:00+00:00"
-      }
+    "session_id":"call-123",
+    "game_id":"cod",
+    "participants":[
+      {"speaker_ref":"bill","user_id":250,"display_name":"Bill"}
     ]
   }'
 ```
 
-智能体生成回复之前：
+`session_id` 和时间戳可以省略，由服务端自动生成。
+
+### 2. 一次请求发送识别文本并检索记忆
 
 ```bash
-curl http://localhost:8080/v1/memories/retrieve \
+curl http://localhost:8080/v1/agent/sessions/call-123/turn \
   -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "text":"Which role should I suggest?",
-    "game_id":"cod",
-    "teammate_ids":[250],
-    "semantic_top_n":20,
-    "top_k":5,
-    "min_score":0.35
+    "event_id":"stt-event-1",
+    "speaker":"user",
+    "content":"Which role should I play?"
   }'
 ```
 
-将返回的 `context` 字符串注入语音智能体受保护的提示词中。如果 `context` 为空，
-表示记忆服务主动放弃召回，智能体应在没有长期记忆的情况下继续回答。
+把返回的 `prompt_messages` 数组放在发送给智能体模型的 messages 最前面。如果没有
+足够相关的记忆，该数组为空。此接口会同时保存用户输入，并自动使用会话中经过认证的
+用户、游戏和队友信息执行硬过滤。
+
+### 3. 保存智能体生成的回复
+
+```bash
+curl http://localhost:8080/v1/agent/sessions/call-123/events \
+  -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event_id":"agent-event-1",
+    "speaker":"agent",
+    "content":"You usually prefer the sniper role."
+  }'
+```
+
+每轮重复步骤 2 和 3。重试时使用稳定的事件 ID；内容相同的重试具有幂等性，同一 ID
+对应不同内容则会被拒绝。
+
+### 4. 通话结束时完成会话
+
+```bash
+curl http://localhost:8080/v1/agent/sessions/call-123/finalize \
+  -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+完成操作具有幂等性。DeepSeek 读取服务端保存的完整会话，但可信 ID 始终只来自经过
+认证的会话元数据。旧的批量 `/v1/sessions/finalize` 和直接检索
+`/v1/memories/retrieve` 接口继续保留，供已经自行保存会话记录的后端使用。
 
 ## API 列表
 
 | 方法 | 路径 | 权限／用途 |
 |---|---|---|
 | `POST` | `/v1/auth/token` | 主密钥；签发用户令牌 |
+| `POST` | `/v1/agent/sessions` | `memory:write`；创建托管通话 |
+| `GET` | `/v1/agent/sessions/{id}` | `memory:read`；查看通话状态 |
+| `POST` | `/v1/agent/sessions/{id}/turn` | 读 + 写；保存输入并检索上下文 |
+| `POST` | `/v1/agent/sessions/{id}/events` | `memory:write`；保存智能体／队友输出 |
+| `POST` | `/v1/agent/sessions/{id}/finalize` | `memory:write`；通话结束后提取一次 |
 | `POST` | `/v1/sessions/finalize` | `memory:write`；提取并 upsert 记忆 |
 | `POST` | `/v1/memories/retrieve` | `memory:read`；检索提示词上下文 |
 | `GET` | `/v1/memories` | `memory:read`；列出用户记忆 |

@@ -76,10 +76,25 @@ scoped-memory-api serve
 
 The CLI automatically loads the project `.env`. OpenAPI is available at `/docs`.
 
-## Voice-agent connection flow
+## Connect a voice agent
 
-The master key stays only in your trusted voice backend. For each end user, mint
-a short-lived access token:
+This service owns the complete **memory lifecycle**: it persists the live
+conversation, derives retrieval scope from the session, returns prompt-ready
+context, and extracts durable memory when the call ends. Your existing voice
+backend continues to own audio, speech-to-text, its conversational model, and
+text-to-speech.
+
+The runtime loop is:
+
+```text
+call starts -> create memory session
+user speaks -> send turn -> receive prompt_messages -> call your agent model
+agent replies -> record reply
+call ends -> finalize session -> DeepSeek extracts/upserts durable memories
+```
+
+The master key stays only in your trusted backend. Mint a short-lived token for
+the authenticated end user:
 
 ```bash
 curl http://localhost:8080/v1/auth/token \
@@ -88,61 +103,84 @@ curl http://localhost:8080/v1/auth/token \
   -d '{"user_id":105,"ttl_seconds":900}'
 ```
 
-Use the returned `access_token` for that user's calls. The token `sub` claim is
-the authoritative user ID; clients cannot retrieve another user's memories by
-changing JSON fields.
+Use the returned `access_token` for every call below. Its `sub` claim is the
+authoritative user ID.
 
-At session end:
+### 1. Start the call
 
 ```bash
-curl http://localhost:8080/v1/sessions/finalize \
+curl http://localhost:8080/v1/agent/sessions \
   -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "session": {
-      "session_id": "call-123",
-      "started_at": "2026-07-27T10:00:00+00:00",
-      "game_id": "cod",
-      "participants": [
-        {"speaker_ref":"bill","user_id":250,"display_name":"Bill"}
-      ]
-    },
-    "events": [
-      {
-        "event_id":"event-1",
-        "session_id":"call-123",
-        "speaker":"user",
-        "content":"I prefer playing sniper with Bill.",
-        "created_at":"2026-07-27T10:01:00+00:00"
-      }
+    "session_id":"call-123",
+    "game_id":"cod",
+    "participants":[
+      {"speaker_ref":"bill","user_id":250,"display_name":"Bill"}
     ]
   }'
 ```
 
-Before an agent turn:
+`session_id` and timestamps may be omitted; the server will generate them.
+
+### 2. Send recognized speech and retrieve memory in one request
 
 ```bash
-curl http://localhost:8080/v1/memories/retrieve \
+curl http://localhost:8080/v1/agent/sessions/call-123/turn \
   -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "text":"Which role should I suggest?",
-    "game_id":"cod",
-    "teammate_ids":[250],
-    "semantic_top_n":20,
-    "top_k":5,
-    "min_score":0.35
+    "event_id":"stt-event-1",
+    "speaker":"user",
+    "content":"Which role should I play?"
   }'
 ```
 
-Inject the returned `context` string into the voice agent's protected prompt. An
-empty context means the memory service abstained.
+Prepend the returned `prompt_messages` array to the messages sent to your agent
+model. It is empty when retrieval abstains. The endpoint records the inbound
+event and automatically uses the session's authenticated user, game, and
+teammates for hard filtering.
+
+### 3. Record the agent's generated reply
+
+```bash
+curl http://localhost:8080/v1/agent/sessions/call-123/events \
+  -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event_id":"agent-event-1",
+    "speaker":"agent",
+    "content":"You usually prefer the sniper role."
+  }'
+```
+
+Repeat steps 2 and 3 for each turn. Use stable event IDs when retrying; identical
+retries are idempotent, while reuse with different content is rejected.
+
+### 4. End the call
+
+```bash
+curl http://localhost:8080/v1/agent/sessions/call-123/finalize \
+  -H "Authorization: Bearer $USER_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+Finalization is idempotent. DeepSeek sees the server-stored transcript, while
+trusted IDs still come only from the authenticated session. The older bulk
+`/v1/sessions/finalize` and direct `/v1/memories/retrieve` endpoints remain
+available for backends that already manage their own transcript.
 
 ## API surface
 
 | Method | Path | Scope/purpose |
 |---|---|---|
 | `POST` | `/v1/auth/token` | Master key; issue a user token |
+| `POST` | `/v1/agent/sessions` | `memory:write`; create a managed call |
+| `GET` | `/v1/agent/sessions/{id}` | `memory:read`; inspect call status |
+| `POST` | `/v1/agent/sessions/{id}/turn` | read + write; record input and retrieve context |
+| `POST` | `/v1/agent/sessions/{id}/events` | `memory:write`; record agent/teammate output |
+| `POST` | `/v1/agent/sessions/{id}/finalize` | `memory:write`; extract once at call end |
 | `POST` | `/v1/sessions/finalize` | `memory:write`; extract/upsert |
 | `POST` | `/v1/memories/retrieve` | `memory:read`; retrieve context |
 | `GET` | `/v1/memories` | `memory:read`; list memories |

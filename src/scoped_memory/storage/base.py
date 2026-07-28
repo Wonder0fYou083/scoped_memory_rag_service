@@ -1,7 +1,14 @@
 from datetime import datetime
 from typing import Protocol
 
-from scoped_memory.models import MemoryCandidate, MemoryKey, StoredMemory
+from scoped_memory.models import (
+    ConversationEvent,
+    ConversationSession,
+    ManagedConversationSession,
+    MemoryCandidate,
+    MemoryKey,
+    StoredMemory,
+)
 
 
 class MemoryRepository(Protocol):
@@ -37,3 +44,30 @@ class MemoryRepository(Protocol):
     ) -> StoredMemory | None: ...
 
     def health_check(self) -> bool: ...
+
+    def create_session(
+        self, session: ConversationSession, *, created_at: datetime
+    ) -> ManagedConversationSession: ...
+
+    def get_session(
+        self, *, user_id: int, session_id: str
+    ) -> ManagedConversationSession | None: ...
+
+    def append_session_event(
+        self, event: ConversationEvent, *, max_events: int = 500
+    ) -> ConversationEvent: ...
+
+    def list_session_events(
+        self, *, user_id: int, session_id: str
+    ) -> list[ConversationEvent]: ...
+
+    def finalize_managed_session(
+        self,
+        *,
+        user_id: int,
+        session_id: str,
+        finalized_at: datetime,
+        extracted_count: int,
+        selected_count: int,
+        memory_ids: tuple[str, ...],
+    ) -> ManagedConversationSession: ...
