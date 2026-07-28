@@ -1,0 +1,12 @@
+.venv/
+.rag/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+*.log
+benchmark/private/
+/data/
+*.egg-info/
+*.un~
+.DS_Store

@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from scoped_memory.config import Settings
+from scoped_memory.embeddings.dashscope import DashScopeEmbeddingProvider
+from scoped_memory.embeddings.hashing import HashingEmbeddingProvider
+from scoped_memory.extraction.deepseek import DeepSeekMemoryExtractor
+from scoped_memory.policies.selective import SelectiveMemoryPolicy
+from scoped_memory.reranking.local import LocalLexicalReranker
+from scoped_memory.reranking.qwen import QwenReranker
+from scoped_memory.retrieval.service import MemoryRetrievalService
+from scoped_memory.service import SessionMemoryService
+from scoped_memory.storage.sqlite import SQLiteMemoryRepository
+from scoped_memory.storage.base import MemoryRepository
+from scoped_memory.observability import MetricsRegistry, configure_logging
+from scoped_memory.rate_limit import SlidingWindowRateLimiter
+from scoped_memory.security import TokenService
+from scoped_memory.lifecycle import MemoryLifecycleService
+
+
+@dataclass(slots=True)
+class ServiceContainer:
+    memory: SessionMemoryService
+    retrieval: MemoryRetrievalService
+    repository: MemoryRepository
+    api_key: str | None = None
+    mode: str = "production"
+    token_service: TokenService | None = None
+    rate_limiter: SlidingWindowRateLimiter | None = None
+    metrics: MetricsRegistry | None = None
+    lifecycle: MemoryLifecycleService | None = None
+
+    def close(self) -> None:
+        close = getattr(self.repository, "close", None)
+        if callable(close):
+            close()
+
+
+def build_services(settings: Settings | None = None) -> ServiceContainer:
+    settings = settings or Settings.from_env()
+    configure_logging(settings.log_level)
+    repository = SQLiteMemoryRepository(settings.database_path)
+    extractor = DeepSeekMemoryExtractor.from_env()
+    if settings.offline:
+        embedder = HashingEmbeddingProvider()
+        reranker = LocalLexicalReranker()
+        mode = "offline-retrieval"
+    else:
+        embedder = DashScopeEmbeddingProvider.from_env()
+        reranker = QwenReranker.from_env()
+        mode = "production"
+    memory = SessionMemoryService(
+        extractor=extractor,
+        policy=SelectiveMemoryPolicy(),
+        repository=repository,
+        embedder=embedder,
+    )
+    retrieval = MemoryRetrievalService(
+        repository=repository,
+        embedder=embedder,
+        reranker=reranker,
+        half_life_days=settings.retrieval_half_life_days,
+        allow_reranker_fallback=settings.allow_reranker_fallback,
+    )
+    lifecycle = MemoryLifecycleService(repository=repository, embedder=embedder)
+    return ServiceContainer(
+        memory=memory,
+        retrieval=retrieval,
+        repository=repository,
+        api_key=settings.api_key,
+        mode=mode,
+        token_service=(
+            TokenService(
+                secret=settings.jwt_secret,
+                issuer=settings.jwt_issuer,
+                audience=settings.jwt_audience,
+            )
+            if settings.jwt_secret
+            else None
+        ),
+        rate_limiter=SlidingWindowRateLimiter(settings.requests_per_minute),
+        metrics=MetricsRegistry(),
+        lifecycle=lifecycle,
+    )

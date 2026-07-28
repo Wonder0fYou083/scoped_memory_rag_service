@@ -1,0 +1,23 @@
+{
+  "benchmark": "offline-deterministic-retrieval",
+  "corpus_memories": 900,
+  "cross_user_leakage_rate": 0.0,
+  "expired_memory_hit_rate": 0.0,
+  "latency_ms": {
+    "mean": 0.22484561137389392,
+    "p50": 0.21841702982783318,
+    "p95": 0.2405839040875435,
+    "p99": 0.3811249043792486
+  },
+  "mrr": 1.0,
+  "note": "Offline baseline excludes network model latency and quality.",
+  "providers": {
+    "embedding": "local-hashing-256",
+    "reranker": "local-lexical"
+  },
+  "queries": 800,
+  "recall_at_1": 1.0,
+  "recall_at_3": 1.0,
+  "serial_queries_per_second": 4355.283110945932,
+  "users": 100
+}

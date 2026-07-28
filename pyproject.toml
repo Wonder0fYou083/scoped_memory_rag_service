@@ -4,14 +4,27 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scoped-memory-rag"
-version = "0.1.0"
+version = "0.3.0"
 description = "Scoped long-term memory and layered retrieval for conversational agents"
 requires-python = ">=3.11"
 dependencies = [
     "openai>=1.0",
     "pydantic>=2.0",
     "python-dotenv>=1.0",
+    "fastapi>=0.116",
+    "uvicorn[standard]>=0.35",
+    "PyJWT>=2.10",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+scoped-memory-api = "scoped_memory.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
