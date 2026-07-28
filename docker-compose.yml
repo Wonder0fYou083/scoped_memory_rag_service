@@ -1,0 +1,20 @@
+services:
+  scoped-memory:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SCOPED_MEMORY_DATABASE: /data/scoped_memory.sqlite3
+    ports:
+      - "8080:8080"
+    volumes:
+      - scoped-memory-data:/data
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  scoped-memory-data:

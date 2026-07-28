@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    normalized = value.strip().casefold()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"{name} must be a boolean")
+
+
+@dataclass(slots=True, frozen=True)
+class Settings:
+    database_path: Path = Path("data/scoped_memory.sqlite3")
+    offline: bool = False
+    api_key: str | None = None
+    retrieval_half_life_days: float = 30.0
+    allow_reranker_fallback: bool = True
+    auth_required: bool = False
+    jwt_secret: str | None = None
+    jwt_issuer: str = "scoped-memory-rag"
+    jwt_audience: str = "voice-agent"
+    requests_per_minute: int = 600
+    log_level: str = "INFO"
+
+    def __post_init__(self) -> None:
+        if self.retrieval_half_life_days <= 0:
+            raise ValueError("retrieval_half_life_days must be positive")
+        if self.api_key is not None and not self.api_key.strip():
+            raise ValueError("api_key cannot be empty")
+        if self.requests_per_minute <= 0:
+            raise ValueError("requests_per_minute must be positive")
+        if self.auth_required and not self.api_key:
+            raise ValueError("SCOPED_MEMORY_API_KEY is required")
+        if self.auth_required and self.api_key and len(self.api_key) < 32:
+            raise ValueError("SCOPED_MEMORY_API_KEY must be at least 32 characters")
+        if self.auth_required and not self.jwt_secret:
+            raise ValueError("SCOPED_MEMORY_JWT_SECRET is required")
+        if self.jwt_secret is not None and len(self.jwt_secret) < 32:
+            raise ValueError("SCOPED_MEMORY_JWT_SECRET must be at least 32 characters")
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        return cls(
+            database_path=Path(
+                os.environ.get(
+                    "SCOPED_MEMORY_DATABASE", "data/scoped_memory.sqlite3"
+                )
+            ),
+            offline=_env_bool("SCOPED_MEMORY_OFFLINE"),
+            api_key=os.environ.get("SCOPED_MEMORY_API_KEY") or None,
+            retrieval_half_life_days=float(
+                os.environ.get("SCOPED_MEMORY_HALF_LIFE_DAYS", "30")
+            ),
+            allow_reranker_fallback=_env_bool(
+                "SCOPED_MEMORY_ALLOW_RERANK_FALLBACK", True
+            ),
+            auth_required=_env_bool("SCOPED_MEMORY_AUTH_REQUIRED", True),
+            jwt_secret=os.environ.get("SCOPED_MEMORY_JWT_SECRET") or None,
+            jwt_issuer=os.environ.get(
+                "SCOPED_MEMORY_JWT_ISSUER", "scoped-memory-rag"
+            ),
+            jwt_audience=os.environ.get(
+                "SCOPED_MEMORY_JWT_AUDIENCE", "voice-agent"
+            ),
+            requests_per_minute=int(
+                os.environ.get("SCOPED_MEMORY_REQUESTS_PER_MINUTE", "600")
+            ),
+            log_level=os.environ.get("SCOPED_MEMORY_LOG_LEVEL", "INFO"),
+        )

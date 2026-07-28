@@ -1,0 +1,288 @@
+from __future__ import annotations
+
+import json
+import math
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+from threading import RLock
+from uuid import uuid4
+
+from scoped_memory.models import (
+    MemoryCandidate,
+    MemoryKey,
+    MemoryScope,
+    StoredMemory,
+)
+
+
+def _serialize_datetime(value: datetime | None) -> str | None:
+    return value.isoformat() if value is not None else None
+
+
+class SQLiteMemoryRepository:
+    """Durable slot-upsert repository using only the Python standard library."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._connection = sqlite3.connect(self.path, check_same_thread=False)
+        self._connection.row_factory = sqlite3.Row
+        self._lock = RLock()
+        self._migrate()
+
+    def _migrate(self) -> None:
+        with self._connection:
+            self._connection.execute("PRAGMA journal_mode=WAL")
+            self._connection.execute("PRAGMA foreign_keys=ON")
+            version = int(
+                self._connection.execute("PRAGMA user_version").fetchone()[0]
+            )
+            if version > 1:
+                raise RuntimeError(
+                    f"database schema version {version} is newer than supported version 1"
+                )
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS memories (
+                    memory_id TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL CHECK (user_id > 0),
+                    scope TEXT NOT NULL,
+                    slot TEXT NOT NULL,
+                    game_id TEXT NOT NULL DEFAULT '',
+                    teammate_id INTEGER NOT NULL DEFAULT 0,
+                    value TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    confidence REAL NOT NULL,
+                    importance REAL NOT NULL,
+                    source_event_ids TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    expires_at TEXT,
+                    embedding TEXT NOT NULL DEFAULT '[]',
+                    embedding_model TEXT,
+                    UNIQUE(user_id, scope, slot, game_id, teammate_id)
+                )
+                """
+            )
+            self._connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_memories_user ON memories(user_id)"
+            )
+            self._connection.execute("PRAGMA user_version=1")
+
+    def upsert(
+        self,
+        candidate: MemoryCandidate,
+        *,
+        now: datetime,
+        expires_at: datetime | None = None,
+        embedding: tuple[float, ...] = (),
+        embedding_model: str | None = None,
+    ) -> StoredMemory:
+        key = candidate.to_key()
+        if any(not math.isfinite(value) for value in embedding):
+            raise ValueError("embedding values must be finite")
+        if expires_at is not None and expires_at < now:
+            raise ValueError("expires_at cannot be before now")
+        game_id = key.game_id or ""
+        teammate_id = key.teammate_id or 0
+        with self._lock, self._connection:
+            existing = self._connection.execute(
+                """
+                SELECT memory_id, created_at FROM memories
+                WHERE user_id=? AND scope=? AND slot=? AND game_id=? AND teammate_id=?
+                """,
+                (key.user_id, key.scope.value, key.slot, game_id, teammate_id),
+            ).fetchone()
+            memory_id = existing["memory_id"] if existing else str(uuid4())
+            created_at = (
+                datetime.fromisoformat(existing["created_at"]) if existing else now
+            )
+            self._connection.execute(
+                """
+                INSERT INTO memories (
+                    memory_id, user_id, scope, slot, game_id, teammate_id,
+                    value, content, confidence, importance, source_event_ids,
+                    created_at, updated_at, expires_at, embedding, embedding_model
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, scope, slot, game_id, teammate_id) DO UPDATE SET
+                    value=excluded.value,
+                    content=excluded.content,
+                    confidence=excluded.confidence,
+                    importance=excluded.importance,
+                    source_event_ids=excluded.source_event_ids,
+                    updated_at=excluded.updated_at,
+                    expires_at=excluded.expires_at,
+                    embedding=excluded.embedding,
+                    embedding_model=excluded.embedding_model
+                """,
+                (
+                    memory_id,
+                    key.user_id,
+                    key.scope.value,
+                    key.slot,
+                    game_id,
+                    teammate_id,
+                    candidate.value,
+                    candidate.content,
+                    candidate.confidence,
+                    candidate.importance,
+                    json.dumps(candidate.source_event_ids),
+                    _serialize_datetime(created_at),
+                    _serialize_datetime(now),
+                    _serialize_datetime(expires_at),
+                    json.dumps(embedding),
+                    embedding_model,
+                ),
+            )
+        stored = self.get(key)
+        if stored is None:  # pragma: no cover - defensive database invariant
+            raise RuntimeError("upserted memory could not be read back")
+        return stored
+
+    def get(self, key: MemoryKey) -> StoredMemory | None:
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT * FROM memories
+                WHERE user_id=? AND scope=? AND slot=? AND game_id=? AND teammate_id=?
+                """,
+                (
+                    key.user_id,
+                    key.scope.value,
+                    key.slot,
+                    key.game_id or "",
+                    key.teammate_id or 0,
+                ),
+            ).fetchone()
+        return self._from_row(row) if row is not None else None
+
+    def list_active(self, *, user_id: int, at: datetime) -> list[StoredMemory]:
+        if user_id <= 0:
+            raise ValueError("user_id must be positive")
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT * FROM memories WHERE user_id=? ORDER BY updated_at DESC",
+                (user_id,),
+            ).fetchall()
+        return [
+            memory
+            for row in rows
+            for memory in [self._from_row(row)]
+            if not memory.is_expired(at)
+        ]
+
+    def list_all(self, *, user_id: int) -> list[StoredMemory]:
+        if user_id <= 0:
+            raise ValueError("user_id must be positive")
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT * FROM memories WHERE user_id=? ORDER BY updated_at DESC",
+                (user_id,),
+            ).fetchall()
+        return [self._from_row(row) for row in rows]
+
+    def get_by_id(self, *, user_id: int, memory_id: str) -> StoredMemory | None:
+        if not memory_id.strip():
+            raise ValueError("memory_id cannot be empty")
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT * FROM memories WHERE user_id=? AND memory_id=?",
+                (user_id, memory_id),
+            ).fetchone()
+        return self._from_row(row) if row is not None else None
+
+    def delete(self, *, user_id: int, memory_id: str) -> bool:
+        with self._lock, self._connection:
+            cursor = self._connection.execute(
+                "DELETE FROM memories WHERE user_id=? AND memory_id=?",
+                (user_id, memory_id),
+            )
+        return cursor.rowcount > 0
+
+    def delete_user(self, *, user_id: int) -> int:
+        with self._lock, self._connection:
+            cursor = self._connection.execute(
+                "DELETE FROM memories WHERE user_id=?", (user_id,)
+            )
+        return cursor.rowcount
+
+    def update_embedding(
+        self,
+        *,
+        user_id: int,
+        memory_id: str,
+        embedding: tuple[float, ...],
+        embedding_model: str,
+    ) -> StoredMemory | None:
+        if any(not math.isfinite(value) for value in embedding):
+            raise ValueError("embedding values must be finite")
+        if not embedding_model.strip():
+            raise ValueError("embedding_model cannot be empty")
+        with self._lock, self._connection:
+            cursor = self._connection.execute(
+                """
+                UPDATE memories SET embedding=?, embedding_model=?
+                WHERE user_id=? AND memory_id=?
+                """,
+                (json.dumps(embedding), embedding_model, user_id, memory_id),
+            )
+        if cursor.rowcount == 0:
+            return None
+        return self.get_by_id(user_id=user_id, memory_id=memory_id)
+
+    def health_check(self) -> bool:
+        with self._lock:
+            row = self._connection.execute("SELECT 1").fetchone()
+        return row is not None and row[0] == 1
+
+    def backup_to(self, destination: str | Path) -> Path:
+        target = Path(destination)
+        if target.exists():
+            raise FileExistsError(f"backup destination already exists: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        backup = sqlite3.connect(target)
+        try:
+            with self._lock:
+                self._connection.backup(backup)
+        finally:
+            backup.close()
+        return target
+
+    def __len__(self) -> int:
+        with self._lock:
+            row = self._connection.execute("SELECT COUNT(*) AS count FROM memories").fetchone()
+        return int(row["count"])
+
+    def close(self) -> None:
+        with self._lock:
+            self._connection.close()
+
+    @staticmethod
+    def _from_row(row: sqlite3.Row) -> StoredMemory:
+        game_id = row["game_id"] or None
+        teammate_id = row["teammate_id"] or None
+        return StoredMemory(
+            memory_id=row["memory_id"],
+            key=MemoryKey(
+                user_id=row["user_id"],
+                scope=MemoryScope(row["scope"]),
+                slot=row["slot"],
+                game_id=game_id,
+                teammate_id=teammate_id,
+            ),
+            value=row["value"],
+            content=row["content"],
+            confidence=row["confidence"],
+            importance=row["importance"],
+            source_event_ids=tuple(json.loads(row["source_event_ids"])),
+            created_at=datetime.fromisoformat(row["created_at"]),
+            updated_at=datetime.fromisoformat(row["updated_at"]),
+            expires_at=(
+                datetime.fromisoformat(row["expires_at"])
+                if row["expires_at"] is not None
+                else None
+            ),
+            embedding=tuple(json.loads(row["embedding"])),
+            embedding_model=row["embedding_model"],
+        )

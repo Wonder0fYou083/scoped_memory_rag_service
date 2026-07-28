@@ -1,6 +1,10 @@
-from enum import Enum
-from datetime import datetime
+from __future__ import annotations
+
 from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+import math
+
 
 class SpeakerType(str, Enum):
     USER = "user"
@@ -8,11 +12,46 @@ class SpeakerType(str, Enum):
     AGENT = "agent"
     SYSTEM = "system"
 
+
 class MemoryScope(str, Enum):
     USER_GLOBAL = "user_global"
     USER_GAME = "user_game"
     TEAMMATE_GLOBAL = "teammate_global"
     TEAMMATE_GAME = "teammate_game"
+
+
+GAME_SCOPES = frozenset(
+    {MemoryScope.USER_GAME, MemoryScope.TEAMMATE_GAME}
+)
+TEAMMATE_SCOPES = frozenset(
+    {MemoryScope.TEAMMATE_GLOBAL, MemoryScope.TEAMMATE_GAME}
+)
+
+
+def _require_aware(value: datetime, field_name: str) -> None:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{field_name} must be timezone-aware")
+
+
+def _validate_scope_context(
+    *,
+    scope: MemoryScope,
+    game_id: str | None,
+    teammate_id: int | None,
+) -> None:
+    if scope in GAME_SCOPES and game_id is None:
+        raise ValueError("game scope requires game_id")
+    if scope not in GAME_SCOPES and game_id is not None:
+        raise ValueError("non-game scope cannot include game_id")
+    if scope in TEAMMATE_SCOPES and teammate_id is None:
+        raise ValueError("teammate scope requires teammate_id")
+    if scope not in TEAMMATE_SCOPES and teammate_id is not None:
+        raise ValueError("non-teammate scope cannot include teammate_id")
+    if game_id is not None and not game_id.strip():
+        raise ValueError("game_id cannot be empty")
+    if teammate_id is not None and teammate_id <= 0:
+        raise ValueError("teammate_id must be positive")
+
 
 @dataclass(slots=True, frozen=True)
 class ConversationEvent:
@@ -24,14 +63,25 @@ class ConversationEvent:
     created_at: datetime
     game_id: str | None = None
     teammate_id: int | None = None
+    speaker_ref: str | None = None
 
     def __post_init__(self) -> None:
         if not self.event_id.strip():
             raise ValueError("event id cannot be empty")
         if not self.session_id.strip():
             raise ValueError("session id cannot be empty")
+        if self.user_id <= 0:
+            raise ValueError("user_id must be positive")
         if not self.content.strip():
             raise ValueError("content cannot be empty")
+        if self.game_id is not None and not self.game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        if self.teammate_id is not None and self.teammate_id <= 0:
+            raise ValueError("teammate_id must be positive")
+        if self.speaker_ref is not None and not self.speaker_ref.strip():
+            raise ValueError("speaker_ref cannot be empty")
+        _require_aware(self.created_at, "created_at")
+
 
 @dataclass(slots=True, frozen=True)
 class MemoryKey:
@@ -39,30 +89,19 @@ class MemoryKey:
     scope: MemoryScope
     slot: str
     game_id: str | None = None
-    teammate_id: str | None = None
+    teammate_id: int | None = None
 
     def __post_init__(self) -> None:
-        if not self.user_id > 0:
+        if self.user_id <= 0:
             raise ValueError("user id cannot be less than 1")
-        
         if not self.slot.strip():
             raise ValueError("slot cannot be empty")
-        
-        game_scopes = {
-            MemoryScope.USER_GAME,
-            MemoryScope.TEAMMATE_GAME,
-        }
+        _validate_scope_context(
+            scope=self.scope,
+            game_id=self.game_id,
+            teammate_id=self.teammate_id,
+        )
 
-        teammate_scopes = {
-            MemoryScope.TEAMMATE_GLOBAL,
-            MemoryScope.TEAMMATE_GAME,
-        }
-
-        if self.scope in game_scopes and self.game_id is None:
-            raise ValueError("game scope requires game_id")
-
-        if self.scope in teammate_scopes and self.teammate_id is None:
-            raise ValueError("teammate scope requires teammate_id")
 
 @dataclass(slots=True, frozen=True)
 class MemoryCandidate:
@@ -77,43 +116,36 @@ class MemoryCandidate:
     teammate_id: int | None = None
     source_event_ids: tuple[str, ...] = ()
 
-
     def __post_init__(self) -> None:
+        if self.user_id <= 0:
+            raise ValueError("user_id must be positive")
         if not 0 <= self.confidence <= 1:
-            raise ValueError("confidence must be within [0, 1].")
-        
+            raise ValueError("confidence must be within [0, 1]")
         if not 0 <= self.importance <= 1:
-            raise ValueError("importance must be within [0, 1].")
-        
+            raise ValueError("importance must be within [0, 1]")
         if not self.slot.strip():
             raise ValueError("slot cannot be empty")
-
         if not self.value.strip():
             raise ValueError("value cannot be empty")
-
         if not self.content.strip():
             raise ValueError("content cannot be empty")
-
-        game_scopes = {
-            MemoryScope.USER_GAME,
-            MemoryScope.TEAMMATE_GAME,
-        }
-
-        teammate_scopes = {
-            MemoryScope.TEAMMATE_GLOBAL,
-            MemoryScope.TEAMMATE_GAME,
-        }
-
-        if self.scope in game_scopes and self.game_id is None:
-            raise ValueError("game scope requires game_id")
-
-        if self.scope in teammate_scopes and self.teammate_id is None:
-            raise ValueError("teammate scope requires teammate_id")
+        if any(not event_id.strip() for event_id in self.source_event_ids):
+            raise ValueError("source event IDs cannot be empty")
+        _validate_scope_context(
+            scope=self.scope,
+            game_id=self.game_id,
+            teammate_id=self.teammate_id,
+        )
 
     def to_key(self) -> MemoryKey:
-        return MemoryKey(self.user_id, self.scope, 
-                         self.slot, self.game_id, 
-                         self.teammate_id)
+        return MemoryKey(
+            user_id=self.user_id,
+            scope=self.scope,
+            slot=self.slot,
+            game_id=self.game_id,
+            teammate_id=self.teammate_id,
+        )
+
 
 @dataclass(slots=True, frozen=True)
 class StoredMemory:
@@ -127,6 +159,8 @@ class StoredMemory:
     created_at: datetime
     updated_at: datetime
     expires_at: datetime | None = None
+    embedding: tuple[float, ...] = ()
+    embedding_model: str | None = None
 
     def __post_init__(self) -> None:
         if not self.memory_id.strip():
@@ -139,15 +173,26 @@ class StoredMemory:
             raise ValueError("confidence must be within [0, 1]")
         if not 0 <= self.importance <= 1:
             raise ValueError("importance must be within [0, 1]")
+        if any(not event_id.strip() for event_id in self.source_event_ids):
+            raise ValueError("source event IDs cannot be empty")
+        _require_aware(self.created_at, "created_at")
+        _require_aware(self.updated_at, "updated_at")
+        if self.expires_at is not None:
+            _require_aware(self.expires_at, "expires_at")
         if self.updated_at < self.created_at:
             raise ValueError("updated_at cannot be before created_at")
         if self.expires_at and self.expires_at < self.created_at:
             raise ValueError("expires_at cannot be before created_at")
+        if self.embedding_model is not None and not self.embedding_model.strip():
+            raise ValueError("embedding_model cannot be empty")
+        if self.embedding and self.embedding_model is None:
+            raise ValueError("embedding requires embedding_model")
+        if any(not math.isfinite(value) for value in self.embedding):
+            raise ValueError("embedding values must be finite")
 
     def is_expired(self, at: datetime) -> bool:
-        if not self.expires_at:
-            return False
-        return self.expires_at <= at
+        _require_aware(at, "at")
+        return self.expires_at is not None and self.expires_at <= at
 
 
 @dataclass(slots=True, frozen=True)
@@ -159,17 +204,11 @@ class SessionParticipant:
     def __post_init__(self) -> None:
         if not self.speaker_ref.strip():
             raise ValueError("speaker_ref cannot be empty")
-
         if self.user_id <= 0:
             raise ValueError("participant user_id must be positive")
+        if self.display_name is not None and not self.display_name.strip():
+            raise ValueError("display_name cannot be empty")
 
-        if (
-            self.display_name is not None
-            and not self.display_name.strip()
-        ):
-            raise ValueError(
-                "display_name cannot be empty"
-            )
 
 @dataclass(slots=True, frozen=True)
 class ConversationSession:
@@ -182,58 +221,46 @@ class ConversationSession:
     def __post_init__(self) -> None:
         if not self.session_id.strip():
             raise ValueError("session_id cannot be empty")
-
         if self.owner_user_id <= 0:
-            raise ValueError(
-                "owner_user_id must be positive"
-            )
-
+            raise ValueError("owner_user_id must be positive")
         if self.game_id is not None and not self.game_id.strip():
             raise ValueError("game_id cannot be empty")
+        _require_aware(self.started_at, "started_at")
 
-        speaker_refs = [
-            participant.speaker_ref
-            for participant in self.participants
-        ]
-
+        speaker_refs = [item.speaker_ref for item in self.participants]
+        participant_ids = [item.user_id for item in self.participants]
         if len(speaker_refs) != len(set(speaker_refs)):
-            raise ValueError(
-                "participant speaker_ref must be unique"
-            )
+            raise ValueError("participant speaker_ref must be unique")
+        if len(participant_ids) != len(set(participant_ids)):
+            raise ValueError("participant user_id must be unique")
+        if self.owner_user_id in participant_ids:
+            raise ValueError("owner cannot also be a teammate participant")
 
-        if any(
-            participant.user_id == self.owner_user_id
-            for participant in self.participants
-        ):
-            raise ValueError(
-                "owner cannot also be a teammate participant"
-            )
-
-    def participant_by_ref(
-        self,
-        speaker_ref: str,
-    ) -> SessionParticipant | None:
+    def participant_by_ref(self, speaker_ref: str) -> SessionParticipant | None:
         return next(
-            (
-                participant
-                for participant in self.participants
-                if participant.speaker_ref == speaker_ref
-            ),
+            (item for item in self.participants if item.speaker_ref == speaker_ref),
             None,
         )
 
     @property
     def teammate_ids(self) -> tuple[int, ...]:
-        return tuple(
-            participant.user_id
-            for participant in self.participants
-        )
+        return tuple(item.user_id for item in self.participants)
 
-
-        
-        
-
-
-        
-
-
+    def validate_events(self, events: tuple[ConversationEvent, ...]) -> None:
+        event_ids: set[str] = set()
+        participant_refs = {item.speaker_ref for item in self.participants}
+        for event in events:
+            if event.event_id in event_ids:
+                raise ValueError(f"duplicate event_id: {event.event_id}")
+            event_ids.add(event.event_id)
+            if event.session_id != self.session_id:
+                raise ValueError("all events must belong to the session")
+            if event.user_id != self.owner_user_id:
+                raise ValueError("event user_id must match session owner")
+            if (
+                event.speaker == SpeakerType.TEAMMATE
+                and event.speaker_ref not in participant_refs
+            ):
+                raise ValueError(
+                    "teammate event speaker_ref must identify a session participant"
+                )

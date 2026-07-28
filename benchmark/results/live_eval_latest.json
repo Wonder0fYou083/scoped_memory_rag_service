@@ -1,0 +1,20 @@
+{
+  "mode": "live-qwen",
+  "memories": 12,
+  "queries": 13,
+  "recall_at_1": 1.0,
+  "recall_at_3": 1.0,
+  "abstention_accuracy": 1.0,
+  "forbidden_hit_rate": 0.0,
+  "latency_ms": {
+    "mean": 300.5697532521131,
+    "p95": 318.0408328771591
+  },
+  "queries_per_second": 3.3263132133321647,
+  "providers": {
+    "embedding": "text-embedding-v4",
+    "reranker": "qwen3-rerank"
+  },
+  "dataset": "benchmark/data/eval_cases.json",
+  "run_date": "2026-07-27"
+}
