@@ -1,0 +1,57 @@
+{
+  "benchmark": "scientific-scoped-memory-evaluation",
+  "generated_at": "2026-07-28T11:56:16.067659+00:00",
+  "retrieval": {
+    "mode": "live-dashscope-in-memory",
+    "providers": {
+      "embedding": "text-embedding-v4",
+      "reranker": "qwen3-rerank"
+    },
+    "latency_note": "Baseline latency excludes batched embedding; final latency includes query embedding and reranking. PostgreSQL I/O is measured separately.",
+    "cases": 120,
+    "retrieval_queries": 100,
+    "stored_memories": 100,
+    "duplicate_memory_rate": 0.0,
+    "upsert_writes": 200,
+    "upsert_collapsed": 100,
+    "reranker_failures": 0,
+    "variants": {
+      "vector_only": {
+        "recall_at_1": 0.03,
+        "recall_at_5": 0.18,
+        "forbidden_scope_hit_rate": 0.96,
+        "p50_latency_ms": 20.511583192273974,
+        "p95_latency_ms": 22.834165953099728
+      },
+      "vector_scope": {
+        "recall_at_1": 0.78,
+        "recall_at_5": 1.0,
+        "forbidden_scope_hit_rate": 0.0,
+        "p50_latency_ms": 0.6031249649822712,
+        "p95_latency_ms": 0.6374579388648272
+      },
+      "scope_importance_decay": {
+        "recall_at_1": 0.78,
+        "recall_at_5": 1.0,
+        "forbidden_scope_hit_rate": 0.0,
+        "p50_latency_ms": 0.5179590079933405,
+        "p95_latency_ms": 0.6005840841680765
+      },
+      "final_reranked": {
+        "recall_at_1": 0.9,
+        "recall_at_5": 1.0,
+        "forbidden_scope_hit_rate": 0.0,
+        "p50_latency_ms": 356.2125840689987,
+        "p95_latency_ms": 559.0896669309586
+      }
+    },
+    "concurrency": {
+      "requests": 100,
+      "concurrency_limit": 10,
+      "wall_time_ms": 3868.4437500778586,
+      "requests_per_second": 25.850188463509994,
+      "p95_request_latency_ms": 543.9689161721617
+    }
+  },
+  "extraction": null
+}

@@ -1,14 +1,29 @@
 from datetime import datetime
-from typing import Protocol
+from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from scoped_memory.models import (
     ConversationEvent,
     ConversationSession,
     ManagedConversationSession,
+    FinalizationCommit,
     MemoryCandidate,
     MemoryKey,
+    PreparedMemory,
     StoredMemory,
 )
+
+
+@dataclass(slots=True, frozen=True)
+class SemanticMatch:
+    memory: StoredMemory
+    similarity: float
+
+
+@dataclass(slots=True, frozen=True)
+class SemanticSearchResult:
+    matches: tuple[SemanticMatch, ...]
+    eligible_count: int
 
 
 class MemoryRepository(Protocol):
@@ -71,3 +86,31 @@ class MemoryRepository(Protocol):
         selected_count: int,
         memory_ids: tuple[str, ...],
     ) -> ManagedConversationSession: ...
+
+    def commit_session_finalization(
+        self,
+        *,
+        user_id: int,
+        session_id: str,
+        expected_event_ids: tuple[str, ...],
+        finalized_at: datetime,
+        extracted_count: int,
+        prepared_memories: tuple[PreparedMemory, ...],
+    ) -> FinalizationCommit: ...
+
+    def delete_user_data(self, *, user_id: int) -> tuple[int, int]: ...
+
+
+@runtime_checkable
+class VectorSearchRepository(Protocol):
+    def semantic_search(
+        self,
+        *,
+        user_id: int,
+        at: datetime,
+        game_id: str | None,
+        teammate_ids: tuple[int, ...],
+        query_embedding: tuple[float, ...],
+        embedding_model: str,
+        limit: int,
+    ) -> SemanticSearchResult: ...

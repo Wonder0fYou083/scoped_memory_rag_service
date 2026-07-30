@@ -1,15 +1,31 @@
 services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: scoped_memory
+      POSTGRES_USER: scoped_memory
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scoped_memory -d scoped_memory"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - scoped-memory-postgres:/var/lib/postgresql/data
+
   scoped-memory:
     build: .
     restart: unless-stopped
     env_file:
       - .env
     environment:
-      SCOPED_MEMORY_DATABASE: /data/scoped_memory.sqlite3
+      SCOPED_MEMORY_DATABASE_URL: postgresql://scoped_memory:${POSTGRES_PASSWORD:-change-me}@postgres:5432/scoped_memory
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8080:8080"
-    volumes:
-      - scoped-memory-data:/data
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -17,4 +33,4 @@ services:
       - /tmp
 
 volumes:
-  scoped-memory-data:
+  scoped-memory-postgres:

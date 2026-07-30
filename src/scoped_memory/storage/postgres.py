@@ -1,0 +1,533 @@
+from __future__ import annotations
+
+import json
+import math
+from importlib.resources import files
+from typing import Any
+from uuid import uuid4
+
+from scoped_memory.models import (
+    ConversationEvent,
+    ConversationSession,
+    FinalizationCommit,
+    ManagedConversationSession,
+    MemoryCandidate,
+    MemoryKey,
+    MemoryScope,
+    SessionParticipant,
+    SessionStatus,
+    SpeakerType,
+    StoredMemory,
+)
+from scoped_memory.storage.base import SemanticMatch, SemanticSearchResult
+
+
+MEMORY_COLUMNS = """
+memory_id, user_id, scope, slot, game_id, teammate_id, value, content,
+confidence, importance, source_event_ids, created_at, updated_at, expires_at,
+embedding::text AS embedding_text, embedding_model
+"""
+
+
+def _vector_literal(values: tuple[float, ...]) -> str | None:
+    if not values:
+        return None
+    if any(not math.isfinite(value) for value in values):
+        raise ValueError("embedding values must be finite")
+    return json.dumps(values, separators=(",", ":"))
+
+
+def _parse_vector(value: str | None) -> tuple[float, ...]:
+    return tuple(float(item) for item in json.loads(value)) if value else ()
+
+
+class PostgresMemoryRepository:
+    """PostgreSQL repository with transactional writes and pgvector search."""
+
+    def __init__(
+        self,
+        database_url: str,
+        *,
+        vector_dimensions: int = 1024,
+        min_pool_size: int = 1,
+        max_pool_size: int = 10,
+    ) -> None:
+        if not database_url.strip():
+            raise ValueError("database_url cannot be empty")
+        if vector_dimensions <= 0:
+            raise ValueError("vector_dimensions must be positive")
+        try:
+            from psycopg.rows import dict_row
+            from psycopg_pool import ConnectionPool
+        except ImportError as error:  # pragma: no cover - installation guard
+            raise RuntimeError(
+                "PostgreSQL support requires psycopg and psycopg-pool"
+            ) from error
+        self._dimensions = vector_dimensions
+        self._pool = ConnectionPool(
+            conninfo=database_url,
+            min_size=min_pool_size,
+            max_size=max_pool_size,
+            kwargs={"row_factory": dict_row},
+            open=True,
+        )
+        try:
+            self._migrate()
+            self._validate_vector_dimensions()
+        except Exception:
+            self._pool.close()
+            raise
+
+    def _validate_embedding_dimensions(self, embedding: tuple[float, ...]) -> None:
+        if embedding and len(embedding) != self._dimensions:
+            raise ValueError(
+                f"embedding has {len(embedding)} dimensions; expected {self._dimensions}"
+            )
+
+    def _migrate(self) -> None:
+        migration_root = files("scoped_memory.migrations.postgres")
+        with self._pool.connection() as connection, connection.transaction():
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS schema_migrations (
+                    version INTEGER PRIMARY KEY,
+                    applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                )
+                """
+            )
+            applied = {
+                row["version"]
+                for row in connection.execute(
+                    "SELECT version FROM schema_migrations"
+                ).fetchall()
+            }
+            migrations = sorted(
+                item for item in migration_root.iterdir() if item.name.endswith(".sql")
+            )
+            for migration in migrations:
+                version = int(migration.name.split("_", 1)[0])
+                if version in applied:
+                    continue
+                sql = migration.read_text(encoding="utf-8").replace(
+                    "{{VECTOR_DIMENSIONS}}", str(self._dimensions)
+                )
+                connection.execute(sql)
+                connection.execute(
+                    "INSERT INTO schema_migrations(version) VALUES (%s)", (version,)
+                )
+
+    def _validate_vector_dimensions(self) -> None:
+        with self._pool.connection() as connection:
+            row = connection.execute(
+                """
+                SELECT format_type(attribute.atttypid, attribute.atttypmod) AS type
+                FROM pg_attribute AS attribute
+                JOIN pg_class AS relation ON relation.oid = attribute.attrelid
+                WHERE relation.relname='memories'
+                  AND attribute.attname='embedding'
+                  AND attribute.attnum > 0
+                """
+            ).fetchone()
+        expected = f"vector({self._dimensions})"
+        if row is None or row["type"] != expected:
+            actual = row["type"] if row else "missing"
+            raise RuntimeError(
+                f"database embedding type is {actual}; configured type is {expected}"
+            )
+
+    def upsert(
+        self,
+        candidate: MemoryCandidate,
+        *,
+        now,
+        expires_at=None,
+        embedding: tuple[float, ...] = (),
+        embedding_model: str | None = None,
+    ) -> StoredMemory:
+        if expires_at is not None and expires_at < now:
+            raise ValueError("expires_at cannot be before now")
+        with self._pool.connection() as connection, connection.transaction():
+            return self._upsert(connection, candidate, now, expires_at, embedding, embedding_model)
+
+    def _upsert(
+        self, connection, candidate, now, expires_at, embedding, embedding_model
+    ) -> StoredMemory:
+        self._validate_embedding_dimensions(embedding)
+        key = candidate.to_key()
+        vector = _vector_literal(embedding)
+        row = connection.execute(
+            """
+            INSERT INTO memories (
+                memory_id, user_id, scope, slot, game_id, teammate_id, value,
+                content, confidence, importance, source_event_ids, created_at,
+                updated_at, expires_at, embedding, embedding_model
+            ) VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb,
+                %s, %s, %s, %s::vector, %s
+            )
+            ON CONFLICT (user_id, scope, slot, game_id, teammate_id) DO UPDATE SET
+                value=excluded.value,
+                content=excluded.content,
+                confidence=excluded.confidence,
+                importance=excluded.importance,
+                source_event_ids=excluded.source_event_ids,
+                updated_at=excluded.updated_at,
+                expires_at=excluded.expires_at,
+                embedding=excluded.embedding,
+                embedding_model=excluded.embedding_model
+            RETURNING memory_id
+            """,
+            (
+                str(uuid4()), key.user_id, key.scope.value, key.slot,
+                key.game_id or "", key.teammate_id or 0, candidate.value,
+                candidate.content, candidate.confidence, candidate.importance,
+                json.dumps(candidate.source_event_ids), now, now, expires_at,
+                vector, embedding_model,
+            ),
+        ).fetchone()
+        return self._get_by_id(connection, key.user_id, str(row["memory_id"]))
+
+    def get(self, key: MemoryKey) -> StoredMemory | None:
+        with self._pool.connection() as connection:
+            row = connection.execute(
+                f"""SELECT {MEMORY_COLUMNS} FROM memories
+                WHERE user_id=%s AND scope=%s AND slot=%s
+                  AND game_id=%s AND teammate_id=%s""",
+                (key.user_id, key.scope.value, key.slot, key.game_id or "", key.teammate_id or 0),
+            ).fetchone()
+        return self._memory(row) if row else None
+
+    def list_active(self, *, user_id: int, at) -> list[StoredMemory]:
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"""SELECT {MEMORY_COLUMNS} FROM memories
+                WHERE user_id=%s AND (expires_at IS NULL OR expires_at > %s)
+                ORDER BY updated_at DESC""",
+                (user_id, at),
+            ).fetchall()
+        return [self._memory(row) for row in rows]
+
+    def list_all(self, *, user_id: int) -> list[StoredMemory]:
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"SELECT {MEMORY_COLUMNS} FROM memories WHERE user_id=%s ORDER BY updated_at DESC",
+                (user_id,),
+            ).fetchall()
+        return [self._memory(row) for row in rows]
+
+    def get_by_id(self, *, user_id: int, memory_id: str) -> StoredMemory | None:
+        with self._pool.connection() as connection:
+            return self._get_by_id(connection, user_id, memory_id)
+
+    def _get_by_id(self, connection, user_id: int, memory_id: str) -> StoredMemory | None:
+        row = connection.execute(
+            f"SELECT {MEMORY_COLUMNS} FROM memories WHERE user_id=%s AND memory_id=%s",
+            (user_id, memory_id),
+        ).fetchone()
+        return self._memory(row) if row else None
+
+    def delete(self, *, user_id: int, memory_id: str) -> bool:
+        with self._pool.connection() as connection, connection.transaction():
+            result = connection.execute(
+                "DELETE FROM memories WHERE user_id=%s AND memory_id=%s",
+                (user_id, memory_id),
+            )
+            return result.rowcount > 0
+
+    def delete_user(self, *, user_id: int) -> int:
+        with self._pool.connection() as connection, connection.transaction():
+            return connection.execute(
+                "DELETE FROM memories WHERE user_id=%s", (user_id,)
+            ).rowcount
+
+    def delete_user_data(self, *, user_id: int) -> tuple[int, int]:
+        with self._pool.connection() as connection, connection.transaction():
+            memories = connection.execute(
+                "DELETE FROM memories WHERE user_id=%s", (user_id,)
+            ).rowcount
+            sessions = connection.execute(
+                "DELETE FROM conversation_sessions WHERE owner_user_id=%s", (user_id,)
+            ).rowcount
+            return memories, sessions
+
+    def update_embedding(
+        self, *, user_id: int, memory_id: str, embedding, embedding_model: str
+    ) -> StoredMemory | None:
+        self._validate_embedding_dimensions(embedding)
+        vector = _vector_literal(embedding)
+        with self._pool.connection() as connection, connection.transaction():
+            result = connection.execute(
+                """UPDATE memories SET embedding=%s::vector, embedding_model=%s
+                WHERE user_id=%s AND memory_id=%s""",
+                (vector, embedding_model, user_id, memory_id),
+            )
+            if result.rowcount == 0:
+                return None
+            return self._get_by_id(connection, user_id, memory_id)
+
+    def create_session(self, session: ConversationSession, *, created_at) -> ManagedConversationSession:
+        participants = json.dumps(
+            [
+                {"speaker_ref": item.speaker_ref, "user_id": item.user_id, "display_name": item.display_name}
+                for item in session.participants
+            ]
+        )
+        with self._pool.connection() as connection, connection.transaction():
+            row = connection.execute(
+                """SELECT * FROM conversation_sessions
+                WHERE owner_user_id=%s AND session_id=%s FOR UPDATE""",
+                (session.owner_user_id, session.session_id),
+            ).fetchone()
+            if row:
+                managed = self._session(row)
+                if managed.session != session:
+                    raise ValueError("session_id already exists with different metadata")
+                return managed
+            connection.execute(
+                """INSERT INTO conversation_sessions (
+                    owner_user_id, session_id, started_at, game_id, participants,
+                    status, created_at
+                ) VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s)""",
+                (
+                    session.owner_user_id, session.session_id, session.started_at,
+                    session.game_id, participants, SessionStatus.ACTIVE.value, created_at,
+                ),
+            )
+            return self._get_session(connection, session.owner_user_id, session.session_id)
+
+    def get_session(self, *, user_id: int, session_id: str) -> ManagedConversationSession | None:
+        with self._pool.connection() as connection:
+            return self._get_session(connection, user_id, session_id)
+
+    def _get_session(self, connection, user_id, session_id):
+        row = connection.execute(
+            """SELECT * FROM conversation_sessions
+            WHERE owner_user_id=%s AND session_id=%s""",
+            (user_id, session_id),
+        ).fetchone()
+        return self._session(row) if row else None
+
+    def append_session_event(self, event: ConversationEvent, *, max_events: int = 500) -> ConversationEvent:
+        with self._pool.connection() as connection, connection.transaction():
+            row = connection.execute(
+                """SELECT * FROM conversation_sessions
+                WHERE owner_user_id=%s AND session_id=%s FOR UPDATE""",
+                (event.user_id, event.session_id),
+            ).fetchone()
+            if row is None:
+                raise KeyError("session not found")
+            managed = self._session(row)
+            if managed.status != SessionStatus.ACTIVE:
+                raise ValueError("session is already finalized")
+            duplicate = connection.execute(
+                """SELECT * FROM conversation_events
+                WHERE owner_user_id=%s AND event_id=%s""",
+                (event.user_id, event.event_id),
+            ).fetchone()
+            if duplicate:
+                existing = self._event(duplicate)
+                if existing != event:
+                    raise ValueError("event_id already exists with different content")
+                return existing
+            count = connection.execute(
+                """SELECT count(*) AS count FROM conversation_events
+                WHERE owner_user_id=%s AND session_id=%s""",
+                (event.user_id, event.session_id),
+            ).fetchone()["count"]
+            if count >= max_events:
+                raise ValueError(f"session cannot contain more than {max_events} events")
+            existing_events = self._list_events(connection, event.user_id, event.session_id)
+            managed.session.validate_events(tuple(existing_events + [event]))
+            connection.execute(
+                """INSERT INTO conversation_events (
+                    owner_user_id, event_id, session_id, speaker, content, created_at, speaker_ref
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                (
+                    event.user_id, event.event_id, event.session_id, event.speaker.value,
+                    event.content, event.created_at, event.speaker_ref,
+                ),
+            )
+            return event
+
+    def list_session_events(self, *, user_id: int, session_id: str) -> list[ConversationEvent]:
+        with self._pool.connection() as connection:
+            if self._get_session(connection, user_id, session_id) is None:
+                raise KeyError("session not found")
+            return self._list_events(connection, user_id, session_id)
+
+    def _list_events(self, connection, user_id, session_id):
+        rows = connection.execute(
+            """SELECT * FROM conversation_events
+            WHERE owner_user_id=%s AND session_id=%s ORDER BY created_at, event_id""",
+            (user_id, session_id),
+        ).fetchall()
+        return [self._event(row) for row in rows]
+
+    def finalize_managed_session(
+        self, *, user_id, session_id, finalized_at, extracted_count, selected_count, memory_ids
+    ) -> ManagedConversationSession:
+        with self._pool.connection() as connection, connection.transaction():
+            row = connection.execute(
+                """SELECT * FROM conversation_sessions
+                WHERE owner_user_id=%s AND session_id=%s FOR UPDATE""",
+                (user_id, session_id),
+            ).fetchone()
+            if row is None:
+                raise KeyError("session not found")
+            existing = self._session(row)
+            if existing.status == SessionStatus.FINALIZED:
+                return existing
+            connection.execute(
+                """UPDATE conversation_sessions SET status=%s, finalized_at=%s,
+                extracted_count=%s, selected_count=%s, memory_ids=%s::jsonb
+                WHERE owner_user_id=%s AND session_id=%s""",
+                (
+                    SessionStatus.FINALIZED.value, finalized_at, extracted_count,
+                    selected_count, json.dumps(memory_ids), user_id, session_id,
+                ),
+            )
+            return self._get_session(connection, user_id, session_id)
+
+    def commit_session_finalization(
+        self, *, user_id, session_id, expected_event_ids, finalized_at,
+        extracted_count, prepared_memories
+    ) -> FinalizationCommit:
+        with self._pool.connection() as connection, connection.transaction():
+            row = connection.execute(
+                """SELECT * FROM conversation_sessions
+                WHERE owner_user_id=%s AND session_id=%s FOR UPDATE""",
+                (user_id, session_id),
+            ).fetchone()
+            if row is None:
+                raise KeyError("session not found")
+            existing = self._session(row)
+            if existing.status == SessionStatus.FINALIZED:
+                memories = tuple(
+                    memory for memory_id in existing.memory_ids
+                    for memory in [self._get_by_id(connection, user_id, memory_id)]
+                    if memory is not None
+                )
+                return FinalizationCommit(existing, memories, True)
+            actual_ids = tuple(
+                event.event_id for event in self._list_events(connection, user_id, session_id)
+            )
+            if actual_ids != expected_event_ids:
+                raise ValueError("session changed during finalization; retry")
+            memories = tuple(
+                self._upsert(
+                    connection, item.candidate, finalized_at, item.expires_at,
+                    item.embedding, item.embedding_model,
+                )
+                for item in prepared_memories
+            )
+            connection.execute(
+                """UPDATE conversation_sessions SET status=%s, finalized_at=%s,
+                extracted_count=%s, selected_count=%s, memory_ids=%s::jsonb
+                WHERE owner_user_id=%s AND session_id=%s""",
+                (
+                    SessionStatus.FINALIZED.value, finalized_at, extracted_count,
+                    len(memories), json.dumps(tuple(item.memory_id for item in memories)),
+                    user_id, session_id,
+                ),
+            )
+            finalized = self._get_session(connection, user_id, session_id)
+            return FinalizationCommit(finalized, memories, False)
+
+    def semantic_search(
+        self, *, user_id, at, game_id, teammate_ids, query_embedding,
+        embedding_model, limit
+    ) -> SemanticSearchResult:
+        self._validate_embedding_dimensions(query_embedding)
+        vector = _vector_literal(query_embedding)
+        if vector is None:
+            return SemanticSearchResult((), 0)
+        conditions = """
+            user_id=%s AND (expires_at IS NULL OR expires_at > %s) AND (
+                scope='user_global'
+                OR (scope='user_game' AND %s::text IS NOT NULL AND game_id=%s)
+                OR (scope='teammate_global' AND teammate_id = ANY(%s::bigint[]))
+                OR (scope='teammate_game' AND %s::text IS NOT NULL AND game_id=%s
+                    AND teammate_id = ANY(%s::bigint[]))
+            )
+        """
+        normalized_game = game_id or ""
+        parameters = (
+            user_id, at, game_id, normalized_game, list(teammate_ids),
+            game_id, normalized_game, list(teammate_ids),
+        )
+        with self._pool.connection() as connection:
+            eligible_count = connection.execute(
+                f"SELECT count(*) AS count FROM memories WHERE {conditions}", parameters
+            ).fetchone()["count"]
+            rows = connection.execute(
+                f"""SELECT {MEMORY_COLUMNS},
+                    (2.0 - (embedding <=> %s::vector)) / 2.0 AS similarity
+                FROM memories WHERE {conditions}
+                  AND embedding IS NOT NULL AND embedding_model=%s
+                ORDER BY embedding <=> %s::vector LIMIT %s""",
+                (vector, *parameters, embedding_model, vector, limit),
+            ).fetchall()
+        matches = []
+        for row in rows:
+            similarity = float(row["similarity"])
+            if not math.isfinite(similarity):
+                similarity = 0.5
+            matches.append(
+                SemanticMatch(
+                    self._memory(row), max(0.0, min(1.0, similarity))
+                )
+            )
+        return SemanticSearchResult(tuple(matches), int(eligible_count))
+
+    def health_check(self) -> bool:
+        try:
+            with self._pool.connection() as connection:
+                return connection.execute("SELECT 1 AS ok").fetchone()["ok"] == 1
+        except Exception:
+            return False
+
+    def close(self) -> None:
+        self._pool.close()
+
+    @staticmethod
+    def _memory(row: dict[str, Any]) -> StoredMemory:
+        return StoredMemory(
+            memory_id=str(row["memory_id"]),
+            key=MemoryKey(
+                user_id=row["user_id"], scope=MemoryScope(row["scope"]), slot=row["slot"],
+                game_id=row["game_id"] or None, teammate_id=row["teammate_id"] or None,
+            ),
+            value=row["value"], content=row["content"], confidence=row["confidence"],
+            importance=row["importance"], source_event_ids=tuple(row["source_event_ids"]),
+            created_at=row["created_at"], updated_at=row["updated_at"],
+            expires_at=row["expires_at"], embedding=_parse_vector(row["embedding_text"]),
+            embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _session(row: dict[str, Any]) -> ManagedConversationSession:
+        participants = tuple(
+            SessionParticipant(
+                speaker_ref=item["speaker_ref"], user_id=item["user_id"],
+                display_name=item.get("display_name"),
+            )
+            for item in row["participants"]
+        )
+        return ManagedConversationSession(
+            session=ConversationSession(
+                session_id=row["session_id"], owner_user_id=row["owner_user_id"],
+                started_at=row["started_at"], game_id=row["game_id"], participants=participants,
+            ),
+            status=SessionStatus(row["status"]), created_at=row["created_at"],
+            finalized_at=row["finalized_at"], extracted_count=row["extracted_count"],
+            selected_count=row["selected_count"], memory_ids=tuple(row["memory_ids"]),
+        )
+
+    @staticmethod
+    def _event(row: dict[str, Any]) -> ConversationEvent:
+        return ConversationEvent(
+            event_id=row["event_id"], session_id=row["session_id"],
+            user_id=row["owner_user_id"], speaker=SpeakerType(row["speaker"]),
+            content=row["content"], created_at=row["created_at"],
+            speaker_ref=row["speaker_ref"],
+        )

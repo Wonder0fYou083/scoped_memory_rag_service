@@ -41,6 +41,10 @@ class MemoryLifecycleService:
     def delete_all(self, *, user_id: int) -> int:
         return self._repository.delete_user(user_id=user_id)
 
+    def delete_user_data(self, *, user_id: int) -> tuple[int, int]:
+        """Delete memories plus managed sessions and their cascaded events."""
+        return self._repository.delete_user_data(user_id=user_id)
+
     async def correct_memory(
         self,
         *,

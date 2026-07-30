@@ -20,6 +20,8 @@ def _env_bool(name: str, default: bool = False) -> bool:
 @dataclass(slots=True, frozen=True)
 class Settings:
     database_path: Path = Path("data/scoped_memory.sqlite3")
+    database_url: str | None = None
+    vector_dimensions: int = 1024
     offline: bool = False
     api_key: str | None = None
     retrieval_half_life_days: float = 30.0
@@ -38,6 +40,12 @@ class Settings:
             raise ValueError("api_key cannot be empty")
         if self.requests_per_minute <= 0:
             raise ValueError("requests_per_minute must be positive")
+        if self.database_url is not None and not self.database_url.startswith(
+            ("postgresql://", "postgres://")
+        ):
+            raise ValueError("SCOPED_MEMORY_DATABASE_URL must be a PostgreSQL URL")
+        if self.vector_dimensions <= 0:
+            raise ValueError("vector_dimensions must be positive")
         if self.auth_required and not self.api_key:
             raise ValueError("SCOPED_MEMORY_API_KEY is required")
         if self.auth_required and self.api_key and len(self.api_key) < 32:
@@ -54,6 +62,10 @@ class Settings:
                 os.environ.get(
                     "SCOPED_MEMORY_DATABASE", "data/scoped_memory.sqlite3"
                 )
+            ),
+            database_url=os.environ.get("SCOPED_MEMORY_DATABASE_URL") or None,
+            vector_dimensions=int(
+                os.environ.get("DASHSCOPE_EMBEDDING_DIMENSIONS", "1024")
             ),
             offline=_env_bool("SCOPED_MEMORY_OFFLINE"),
             api_key=os.environ.get("SCOPED_MEMORY_API_KEY") or None,

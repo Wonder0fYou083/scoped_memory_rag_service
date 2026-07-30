@@ -1,0 +1,21 @@
+{
+  "benchmark": "postgres-pgvector-retrieval",
+  "mode": "postgres-pgvector-with-local-models",
+  "queries": 100,
+  "memories": 100,
+  "recall_at_1": 1.0,
+  "recall_at_5": 1.0,
+  "forbidden_scope_hit_rate": 0.0,
+  "latency_ms": {
+    "mean": 0.7771720294840634,
+    "p50": 0.6365410517901182,
+    "p95": 0.998541945591569
+  },
+  "concurrency": {
+    "requests": 100,
+    "wall_time_ms": 98.95816585049033,
+    "requests_per_second": 1010.5280260659207,
+    "p95_request_latency_ms": 89.17349996045232
+  },
+  "note": "Uses real PostgreSQL/pgvector I/O with deterministic local embedding/reranking."
+}

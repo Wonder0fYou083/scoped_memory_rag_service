@@ -6,8 +6,9 @@ import pytest
 from scoped_memory.api import create_app
 from scoped_memory.embeddings.hashing import HashingEmbeddingProvider
 from scoped_memory.factory import ServiceContainer
+from scoped_memory.client import MemoryClient
 from scoped_memory.lifecycle import MemoryLifecycleService
-from scoped_memory.models import MemoryCandidate, MemoryScope
+from scoped_memory.models import ConversationSession, MemoryCandidate, MemoryScope
 from scoped_memory.policies.selective import SelectiveMemoryPolicy
 from scoped_memory.reranking.local import LocalLexicalReranker
 from scoped_memory.retrieval.service import MemoryRetrievalService
@@ -410,3 +411,45 @@ async def test_managed_session_rejects_cross_user_and_conflicting_events():
             headers=owner,
         )
         assert fake_teammate.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_python_sdk_runs_managed_session_and_privacy_deletion_end_to_end():
+    app = make_app(secure=True)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as raw:
+        issued = await raw.post(
+            "/v1/auth/token",
+            json={
+                "user_id": 105,
+                "scopes": ["memory:read", "memory:write", "memory:delete"],
+            },
+            headers={"Authorization": "Bearer test-secret"},
+        )
+    token = issued.json()["access_token"]
+    async with MemoryClient(
+        base_url="http://test", api_key=token, transport=transport
+    ) as client:
+        session = ConversationSession(
+            session_id="sdk-session",
+            owner_user_id=105,
+            started_at=NOW,
+            game_id="cod",
+        )
+        created = await client.add_session(session)
+        assert created["session"]["session_id"] == "sdk-session"
+        await client.add_turn(
+            session_id="sdk-session",
+            event_id="sdk-event",
+            content="I prefer sniper.",
+            created_at=NOW,
+            min_score=0,
+        )
+        finalized = await client.finalize_session("sdk-session")
+        assert finalized["selected_count"] == 1
+        retrieved = await client.retrieve(
+            query="Which role?", game_id="cod", min_score=0
+        )
+        assert retrieved["hits"][0]["memory"]["value"] == "sniper"
+        deleted = await client.delete_user_data()
+        assert deleted == {"deleted_memories": 1, "deleted_sessions": 1}

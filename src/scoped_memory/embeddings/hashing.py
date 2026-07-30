@@ -22,6 +22,10 @@ class HashingEmbeddingProvider:
     def model_name(self) -> str:
         return f"local-hashing-{self._dimensions}"
 
+    @property
+    def dimensions(self) -> int:
+        return self._dimensions
+
     async def embed(self, texts: Sequence[str]) -> list[tuple[float, ...]]:
         return [self._embed_one(text) for text in texts]
 

@@ -7,6 +7,27 @@ DeepSeek extracts durable facts after a session; trusted metadata applies user,
 game, and teammate scope; Qwen embedding/reranking retrieves safe context for a
 future agent turn.
 
+```mermaid
+flowchart LR
+    A["Chat / voice agent"] --> B["Python SDK or REST API"]
+    B --> C["Memory service"]
+    C --> D["Extraction"]
+    C --> E["Scope resolution"]
+    C --> F["Deduplication / update"]
+    C --> G["Retrieval / ranking"]
+    C --> H["Lifecycle management"]
+    D --> I["PostgreSQL + pgvector"]
+    E --> I
+    F --> I
+    G --> I
+    H --> I
+```
+
+See [Architecture](docs/ARCHITECTURE.md), [Design decisions](docs/DESIGN_DECISIONS.md),
+and the [evaluation methodology](docs/EVALUATION.md) for the detailed reasoning.
+
+![End-to-end demo](docs/demo.gif)
+
 ## Architecture
 
 ### Write path
@@ -17,9 +38,10 @@ future agent turn.
 4. Confidence/importance policy discards weak or transient facts.
 5. Deterministic aliases canonicalize slots and values.
 6. `text-embedding-v4` embeds accepted memories.
-7. SQLite slot-upsert stores identity
+7. PostgreSQL performs a transactional slot-upsert using identity
    `(user_id, scope, slot, game_id, teammate_id)` while preserving the original
-   `memory_id` and `created_at` on updates.
+   `memory_id` and `created_at` on updates. SQLite remains available for local
+   development.
 
 ### Read path
 
@@ -30,7 +52,7 @@ future agent turn.
 4. The final score combines semantic relevance, scope specificity, importance,
    confidence, and exponentially decayed recency:
 
-   `S = 0.50·semantic + 0.15·scope + 0.15·importance + 0.10·confidence + 0.10·recency`
+   `S = 0.65·semantic + 0.05·scope + 0.15·importance + 0.10·confidence + 0.05·recency`
 
 5. Results below `min_score` are rejected. Final Top-K is returned as untrusted
    JSON memory data suitable for an agent system/developer prompt.
@@ -53,6 +75,7 @@ DASHSCOPE_API_KEY=...
 SCOPED_MEMORY_API_KEY=<master-backend-key>
 SCOPED_MEMORY_JWT_SECRET=<different-64-character-secret>
 SCOPED_MEMORY_AUTH_REQUIRED=true
+POSTGRES_PASSWORD=<strong-database-password>
 ```
 
 Run with Docker:
@@ -62,7 +85,8 @@ docker compose up --build -d
 curl http://localhost:8080/health/ready
 ```
 
-The database is stored in the `scoped-memory-data` Docker volume. Put a TLS
+PostgreSQL and pgvector start in the same Compose project; data is stored in the
+`scoped-memory-postgres` volume. Put a TLS
 reverse proxy or private service mesh in front of port 8080 in production.
 
 Local installation is also supported:
@@ -75,6 +99,28 @@ scoped-memory-api serve
 ```
 
 The CLI automatically loads the project `.env`. OpenAPI is available at `/docs`.
+
+### Python SDK
+
+```python
+from scoped_memory import MemoryClient
+
+async with MemoryClient(
+    base_url="https://memory.example.com",
+    api_key=user_access_token,
+) as client:
+    context = await client.retrieve(
+        user_id=105,  # omit when the token is bound to user 105
+        game_id=10,
+        teammate_ids=[250],
+        query="How should I coordinate with Bill?",
+    )
+```
+
+`MemoryClient` includes explicit timeouts, bounded exponential retries for
+transient failures, managed-session helpers, and privacy deletion. Complete chat
+and voice integrations are in [`examples/chat_agent.py`](examples/chat_agent.py)
+and [`examples/voice_agent.py`](examples/voice_agent.py).
 
 ## Connect a voice agent
 
@@ -188,6 +234,7 @@ available for backends that already manage their own transcript.
 | `PATCH` | `/v1/memories/{id}` | `memory:write`; correct/expire memory |
 | `DELETE` | `/v1/memories/{id}` | `memory:delete`; delete one |
 | `DELETE` | `/v1/memories` | `memory:delete`; confirmed delete-all |
+| `DELETE` | `/v1/user-data` | `memory:delete`; delete memories, sessions, and transcripts |
 | `POST` | `/v1/memories/reindex` | `memory:write`; persist new embeddings |
 | `GET` | `/health/live` | Process liveness |
 | `GET` | `/health/ready` | Database readiness |
@@ -201,10 +248,13 @@ To mint a token with deletion permission, request scopes explicitly:
 
 Delete-all requires the body
 `{"confirmation":"DELETE ALL MEMORIES"}`.
+Deleting all user data requires
+`{"confirmation":"DELETE ALL USER DATA"}`.
 
 ## Operations
 
-Create a transactionally consistent backup without stopping the API:
+For PostgreSQL, use your managed-database snapshot facility or `pg_dump`. The
+following CLI command is the SQLite development-backend backup:
 
 ```bash
 scoped-memory-api backup --output backups/memory-$(date +%F).sqlite3
@@ -216,8 +266,8 @@ Issue a token locally for diagnostics:
 scoped-memory-api issue-token --user-id 105 --scope memory:read
 ```
 
-SQLite schema changes use `PRAGMA user_version`; the service refuses to open a
-database newer than the version supported by its code. Request logs are JSON and
+PostgreSQL migrations are packaged SQL files tracked in `schema_migrations`;
+SQLite schema changes use `PRAGMA user_version`. Request logs are JSON and
 include request IDs, status, and latency. `/metrics` exposes request counters,
 latency totals, and reranker fallback counts. Rate limiting defaults to 600
 requests per minute per authenticated principal.
@@ -229,13 +279,16 @@ requests per minute per authenticated principal.
 | `DEEPSEEK_MODEL` | `deepseek-v4-flash` | Extraction model |
 | `DASHSCOPE_EMBEDDING_MODEL` | `text-embedding-v4` | Dense embedding model |
 | `DASHSCOPE_RERANK_MODEL` | `qwen3-rerank` | Qwen text reranker |
-| `DASHSCOPE_BASE_URL` | Beijing shared URL | Embedding/rerank API base |
+| `DASHSCOPE_BASE_URL` | `.../compatible-mode/v1` | Embedding API base |
+| `DASHSCOPE_RERANK_BASE_URL` | `.../compatible-api/v1` | `qwen3-rerank` API base; set a workspace URL when required by your account |
 | `SCOPED_MEMORY_API_KEY` | required | Master backend key |
 | `SCOPED_MEMORY_JWT_SECRET` | required | HS256 signing key, 32+ characters |
 | `SCOPED_MEMORY_JWT_ISSUER` | `scoped-memory-rag` | Required token issuer |
 | `SCOPED_MEMORY_JWT_AUDIENCE` | `voice-agent` | Required token audience |
 | `SCOPED_MEMORY_REQUESTS_PER_MINUTE` | `600` | Per-principal rate limit |
 | `SCOPED_MEMORY_DATABASE` | `data/scoped_memory.sqlite3` | SQLite path |
+| `SCOPED_MEMORY_DATABASE_URL` | unset | PostgreSQL URL; takes precedence over SQLite |
+| `POSTGRES_PASSWORD` | `change-me` | Compose-only PostgreSQL password; change in production |
 | `SCOPED_MEMORY_HALF_LIFE_DAYS` | `30` | Recency half-life |
 | `SCOPED_MEMORY_ALLOW_RERANK_FALLBACK` | `true` | Use cosine if Qwen rerank fails |
 | `SCOPED_MEMORY_OFFLINE` | `false` | Local retrieval providers for development |
@@ -246,6 +299,10 @@ requests per minute per authenticated principal.
 pytest -q
 python benchmark/run_benchmark.py --users 100
 python benchmark/run_eval.py --live
+python benchmark/run_scientific_eval.py
+# Optional paid/provider runs:
+python benchmark/run_scientific_eval.py --live-extraction
+python benchmark/run_scientific_eval.py --live-retrieval
 ```
 
 Tests cover persistence, migrations/backups, token binding and expiry, rate
@@ -261,7 +318,22 @@ The checked live Qwen evaluation in `benchmark/results/live_eval_latest.json`
 achieved Recall@1/3 of 1.0, abstention accuracy of 1.0, zero forbidden hits, and
 318 ms p95 retrieval latency across the 13 multilingual/adversarial queries.
 
-SQLite is intended for a single API replica. For horizontal scaling, implement
-the existing `MemoryRepository` protocol with PostgreSQL/pgvector and use a
-shared rate limiter such as Redis; extraction and retrieval orchestration do not
-need to change.
+The 120-case scientific run is recorded in
+`benchmark/results/scientific_live_latest.json`. Across 100 durable and 20
+transient synthetic sessions, measured extraction precision and recall were
+1.0, scope and slot accuracy were 1.0, extraction p95 was 1.473 s, and 67,730
+tokens cost an estimated $0.004424 at the recorded 2026-07-28 prices. The
+100-query live-provider run used `text-embedding-v4` plus `qwen3-rerank` with
+zero reranker failures: reranking improved Recall@1 from 0.78 to 0.90, Recall@5
+was 1.0, forbidden-scope hits were zero, and final retrieval p95 was 559 ms.
+These are synthetic benchmark results, not production-SLA claims; exact metric
+definitions and limitations are in [docs/EVALUATION.md](docs/EVALUATION.md).
+
+Before publishing, complete [PUBLISHING_CHECKLIST.md](PUBLISHING_CHECKLIST.md).
+The repository cannot determine company ownership or grant publication rights.
+For requirement-by-requirement evidence, see the
+[completion audit](docs/COMPLETION_AUDIT.md). For an interview-ready narrative
+and infrastructure learning sequence, see
+[Recruiting presentation](docs/RECRUITING.md),
+[中文学习指南](docs/LEARNING_GUIDE.zh-CN.md), and the
+[核心函数逐行导读](docs/CORE_WALKTHROUGH.zh-CN.md).

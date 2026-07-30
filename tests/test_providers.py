@@ -55,3 +55,19 @@ def test_equivalent_memory_values_are_canonicalized():
 async def test_qwen_reranker_rejects_nonfinite_scores():
     with pytest.raises(RuntimeError, match="invalid score"):
         await QwenReranker(client=EvilQwenClient()).score("q", ["document"])
+
+
+def test_qwen_reranker_uses_its_own_api_base(monkeypatch):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv(
+        "DASHSCOPE_BASE_URL", "https://embedding.invalid/compatible-mode/v1"
+    )
+    monkeypatch.setenv(
+        "DASHSCOPE_RERANK_BASE_URL", "https://rerank.invalid/compatible-api/v1"
+    )
+
+    reranker = QwenReranker.from_env()
+
+    assert str(reranker._client.base_url) == (  # noqa: SLF001
+        "https://rerank.invalid/compatible-api/v1/"
+    )

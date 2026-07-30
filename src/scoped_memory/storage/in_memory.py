@@ -6,9 +6,11 @@ from uuid import uuid4
 from scoped_memory.models import (
     ConversationEvent,
     ConversationSession,
+    FinalizationCommit,
     ManagedConversationSession,
     MemoryCandidate,
     MemoryKey,
+    PreparedMemory,
     SessionStatus,
     StoredMemory,
 )
@@ -215,3 +217,62 @@ class InMemoryMemoryRepository:
             )
             self._sessions[key] = managed
             return managed
+
+    def commit_session_finalization(
+        self,
+        *,
+        user_id: int,
+        session_id: str,
+        expected_event_ids: tuple[str, ...],
+        finalized_at: datetime,
+        extracted_count: int,
+        prepared_memories: tuple[PreparedMemory, ...],
+    ) -> FinalizationCommit:
+        key = (user_id, session_id)
+        with self._lock:
+            existing = self._sessions.get(key)
+            if existing is None:
+                raise KeyError("session not found")
+            if existing.status == SessionStatus.FINALIZED:
+                memories = tuple(
+                    memory
+                    for memory_id in existing.memory_ids
+                    for memory in [
+                        self.get_by_id(user_id=user_id, memory_id=memory_id)
+                    ]
+                    if memory is not None
+                )
+                return FinalizationCommit(existing, memories, True)
+            actual_event_ids = tuple(item.event_id for item in self._events[key])
+            if actual_event_ids != expected_event_ids:
+                raise ValueError("session changed during finalization; retry")
+            memories = tuple(
+                self.upsert(
+                    item.candidate,
+                    now=finalized_at,
+                    expires_at=item.expires_at,
+                    embedding=item.embedding,
+                    embedding_model=item.embedding_model,
+                )
+                for item in prepared_memories
+            )
+            managed = ManagedConversationSession(
+                session=existing.session,
+                status=SessionStatus.FINALIZED,
+                created_at=existing.created_at,
+                finalized_at=finalized_at,
+                extracted_count=extracted_count,
+                selected_count=len(memories),
+                memory_ids=tuple(item.memory_id for item in memories),
+            )
+            self._sessions[key] = managed
+            return FinalizationCommit(managed, memories, False)
+
+    def delete_user_data(self, *, user_id: int) -> tuple[int, int]:
+        with self._lock:
+            memory_count = self.delete_user(user_id=user_id)
+            session_keys = [key for key in self._sessions if key[0] == user_id]
+            for key in session_keys:
+                del self._sessions[key]
+                self._events.pop(key, None)
+            return memory_count, len(session_keys)

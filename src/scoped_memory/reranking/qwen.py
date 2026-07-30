@@ -39,8 +39,8 @@ class QwenReranker:
             client=AsyncOpenAI(
                 api_key=api_key,
                 base_url=os.environ.get(
-                    "DASHSCOPE_BASE_URL",
-                    "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                    "DASHSCOPE_RERANK_BASE_URL",
+                    "https://dashscope.aliyuncs.com/compatible-api/v1",
                 ),
                 timeout=float(os.environ.get("DASHSCOPE_TIMEOUT_SECONDS", "20")),
                 max_retries=int(os.environ.get("DASHSCOPE_MAX_RETRIES", "2")),

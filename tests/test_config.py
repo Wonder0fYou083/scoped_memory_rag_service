@@ -17,3 +17,10 @@ def test_production_auth_accepts_strong_separate_secrets():
         jwt_secret="b" * 32,
     )
     assert settings.auth_required
+
+
+def test_database_url_must_be_postgres_and_dimensions_positive():
+    with pytest.raises(ValueError, match="PostgreSQL URL"):
+        Settings(database_url="sqlite:///wrong.db")
+    with pytest.raises(ValueError, match="vector_dimensions"):
+        Settings(vector_dimensions=0)

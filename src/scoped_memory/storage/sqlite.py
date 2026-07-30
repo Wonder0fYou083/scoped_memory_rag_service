@@ -11,10 +11,12 @@ from uuid import uuid4
 from scoped_memory.models import (
     ConversationEvent,
     ConversationSession,
+    FinalizationCommit,
     ManagedConversationSession,
     MemoryCandidate,
     MemoryKey,
     MemoryScope,
+    PreparedMemory,
     SessionParticipant,
     SessionStatus,
     SpeakerType,
@@ -126,66 +128,87 @@ class SQLiteMemoryRepository:
         embedding: tuple[float, ...] = (),
         embedding_model: str | None = None,
     ) -> StoredMemory:
-        key = candidate.to_key()
         if any(not math.isfinite(value) for value in embedding):
             raise ValueError("embedding values must be finite")
         if expires_at is not None and expires_at < now:
             raise ValueError("expires_at cannot be before now")
+        with self._lock, self._connection:
+            return self._upsert_locked(
+                candidate,
+                now=now,
+                expires_at=expires_at,
+                embedding=embedding,
+                embedding_model=embedding_model,
+            )
+
+    def _upsert_locked(
+        self,
+        candidate: MemoryCandidate,
+        *,
+        now: datetime,
+        expires_at: datetime | None,
+        embedding: tuple[float, ...],
+        embedding_model: str | None,
+    ) -> StoredMemory:
+        key = candidate.to_key()
         game_id = key.game_id or ""
         teammate_id = key.teammate_id or 0
-        with self._lock, self._connection:
-            existing = self._connection.execute(
-                """
-                SELECT memory_id, created_at FROM memories
-                WHERE user_id=? AND scope=? AND slot=? AND game_id=? AND teammate_id=?
-                """,
-                (key.user_id, key.scope.value, key.slot, game_id, teammate_id),
-            ).fetchone()
-            memory_id = existing["memory_id"] if existing else str(uuid4())
-            created_at = (
-                datetime.fromisoformat(existing["created_at"]) if existing else now
-            )
-            self._connection.execute(
-                """
-                INSERT INTO memories (
-                    memory_id, user_id, scope, slot, game_id, teammate_id,
-                    value, content, confidence, importance, source_event_ids,
-                    created_at, updated_at, expires_at, embedding, embedding_model
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(user_id, scope, slot, game_id, teammate_id) DO UPDATE SET
-                    value=excluded.value,
-                    content=excluded.content,
-                    confidence=excluded.confidence,
-                    importance=excluded.importance,
-                    source_event_ids=excluded.source_event_ids,
-                    updated_at=excluded.updated_at,
-                    expires_at=excluded.expires_at,
-                    embedding=excluded.embedding,
-                    embedding_model=excluded.embedding_model
-                """,
-                (
-                    memory_id,
-                    key.user_id,
-                    key.scope.value,
-                    key.slot,
-                    game_id,
-                    teammate_id,
-                    candidate.value,
-                    candidate.content,
-                    candidate.confidence,
-                    candidate.importance,
-                    json.dumps(candidate.source_event_ids),
-                    _serialize_datetime(created_at),
-                    _serialize_datetime(now),
-                    _serialize_datetime(expires_at),
-                    json.dumps(embedding),
-                    embedding_model,
-                ),
-            )
-        stored = self.get(key)
-        if stored is None:  # pragma: no cover - defensive database invariant
+        existing = self._connection.execute(
+            """
+            SELECT memory_id, created_at FROM memories
+            WHERE user_id=? AND scope=? AND slot=? AND game_id=? AND teammate_id=?
+            """,
+            (key.user_id, key.scope.value, key.slot, game_id, teammate_id),
+        ).fetchone()
+        memory_id = existing["memory_id"] if existing else str(uuid4())
+        created_at = datetime.fromisoformat(existing["created_at"]) if existing else now
+        self._connection.execute(
+            """
+            INSERT INTO memories (
+                memory_id, user_id, scope, slot, game_id, teammate_id,
+                value, content, confidence, importance, source_event_ids,
+                created_at, updated_at, expires_at, embedding, embedding_model
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, scope, slot, game_id, teammate_id) DO UPDATE SET
+                value=excluded.value,
+                content=excluded.content,
+                confidence=excluded.confidence,
+                importance=excluded.importance,
+                source_event_ids=excluded.source_event_ids,
+                updated_at=excluded.updated_at,
+                expires_at=excluded.expires_at,
+                embedding=excluded.embedding,
+                embedding_model=excluded.embedding_model
+            """,
+            (
+                memory_id,
+                key.user_id,
+                key.scope.value,
+                key.slot,
+                game_id,
+                teammate_id,
+                candidate.value,
+                candidate.content,
+                candidate.confidence,
+                candidate.importance,
+                json.dumps(candidate.source_event_ids),
+                _serialize_datetime(created_at),
+                _serialize_datetime(now),
+                _serialize_datetime(expires_at),
+                json.dumps(embedding),
+                embedding_model,
+            ),
+        )
+        row = self._connection.execute(
+            """
+            SELECT * FROM memories
+            WHERE user_id=? AND scope=? AND slot=? AND game_id=? AND teammate_id=?
+            """,
+            (key.user_id, key.scope.value, key.slot, game_id, teammate_id),
+        ).fetchone()
+        if row is None:  # pragma: no cover - defensive database invariant
             raise RuntimeError("upserted memory could not be read back")
-        return stored
+        return self._from_row(row)
 
     def get(self, key: MemoryKey) -> StoredMemory | None:
         with self._lock:
@@ -471,6 +494,101 @@ class SQLiteMemoryRepository:
         if managed is None:  # pragma: no cover
             raise RuntimeError("finalized session could not be read back")
         return managed
+
+    def commit_session_finalization(
+        self,
+        *,
+        user_id: int,
+        session_id: str,
+        expected_event_ids: tuple[str, ...],
+        finalized_at: datetime,
+        extracted_count: int,
+        prepared_memories: tuple[PreparedMemory, ...],
+    ) -> FinalizationCommit:
+        with self._lock, self._connection:
+            row = self._connection.execute(
+                """
+                SELECT * FROM conversation_sessions
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (user_id, session_id),
+            ).fetchone()
+            if row is None:
+                raise KeyError("session not found")
+            existing = self._session_from_row(row)
+            if existing.status == SessionStatus.FINALIZED:
+                memories = tuple(
+                    memory
+                    for memory_id in existing.memory_ids
+                    for memory in [self._get_by_id_locked(user_id, memory_id)]
+                    if memory is not None
+                )
+                return FinalizationCommit(existing, memories, True)
+            event_rows = self._connection.execute(
+                """
+                SELECT event_id FROM conversation_events
+                WHERE owner_user_id=? AND session_id=?
+                ORDER BY created_at, event_id
+                """,
+                (user_id, session_id),
+            ).fetchall()
+            actual_event_ids = tuple(item["event_id"] for item in event_rows)
+            if actual_event_ids != expected_event_ids:
+                raise ValueError("session changed during finalization; retry")
+            memories = tuple(
+                self._upsert_locked(
+                    item.candidate,
+                    now=finalized_at,
+                    expires_at=item.expires_at,
+                    embedding=item.embedding,
+                    embedding_model=item.embedding_model,
+                )
+                for item in prepared_memories
+            )
+            self._connection.execute(
+                """
+                UPDATE conversation_sessions SET
+                    status=?, finalized_at=?, extracted_count=?, selected_count=?,
+                    memory_ids=?
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (
+                    SessionStatus.FINALIZED.value,
+                    _serialize_datetime(finalized_at),
+                    extracted_count,
+                    len(memories),
+                    json.dumps(tuple(item.memory_id for item in memories)),
+                    user_id,
+                    session_id,
+                ),
+            )
+            final_row = self._connection.execute(
+                """
+                SELECT * FROM conversation_sessions
+                WHERE owner_user_id=? AND session_id=?
+                """,
+                (user_id, session_id),
+            ).fetchone()
+            return FinalizationCommit(
+                self._session_from_row(final_row), memories, False
+            )
+
+    def _get_by_id_locked(self, user_id: int, memory_id: str) -> StoredMemory | None:
+        row = self._connection.execute(
+            "SELECT * FROM memories WHERE user_id=? AND memory_id=?",
+            (user_id, memory_id),
+        ).fetchone()
+        return self._from_row(row) if row is not None else None
+
+    def delete_user_data(self, *, user_id: int) -> tuple[int, int]:
+        with self._lock, self._connection:
+            memory_cursor = self._connection.execute(
+                "DELETE FROM memories WHERE user_id=?", (user_id,)
+            )
+            session_cursor = self._connection.execute(
+                "DELETE FROM conversation_sessions WHERE owner_user_id=?", (user_id,)
+            )
+            return memory_cursor.rowcount, session_cursor.rowcount
 
     def health_check(self) -> bool:
         with self._lock:

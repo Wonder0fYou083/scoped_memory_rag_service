@@ -1,0 +1,90 @@
+{
+  "benchmark": "scientific-scoped-memory-evaluation",
+  "generated_at": "2026-07-28T12:00:09.718521+00:00",
+  "retrieval": {
+    "mode": "offline-deterministic-in-memory",
+    "providers": {
+      "embedding": "local-hashing-256",
+      "reranker": "local-lexical"
+    },
+    "latency_note": "Baseline latency excludes batched embedding; final latency includes query embedding and reranking. PostgreSQL I/O is measured separately.",
+    "cases": 120,
+    "retrieval_queries": 100,
+    "stored_memories": 100,
+    "duplicate_memory_rate": 0.0,
+    "upsert_writes": 200,
+    "upsert_collapsed": 100,
+    "reranker_failures": 0,
+    "variants": {
+      "vector_only": {
+        "recall_at_1": 0.04,
+        "recall_at_5": 0.2,
+        "forbidden_scope_hit_rate": 0.96,
+        "p50_latency_ms": 1.5929581131786108,
+        "p95_latency_ms": 1.7603328451514244
+      },
+      "vector_scope": {
+        "recall_at_1": 0.85,
+        "recall_at_5": 1.0,
+        "forbidden_scope_hit_rate": 0.0,
+        "p50_latency_ms": 0.07295794785022736,
+        "p95_latency_ms": 0.08337502367794514
+      },
+      "scope_importance_decay": {
+        "recall_at_1": 0.88,
+        "recall_at_5": 1.0,
+        "forbidden_scope_hit_rate": 0.0,
+        "p50_latency_ms": 0.06745802238583565,
+        "p95_latency_ms": 0.07349997758865356
+      },
+      "final_reranked": {
+        "recall_at_1": 1.0,
+        "recall_at_5": 1.0,
+        "forbidden_scope_hit_rate": 0.0,
+        "p50_latency_ms": 0.21179206669330597,
+        "p95_latency_ms": 0.28562499210238457
+      }
+    },
+    "concurrency": {
+      "requests": 100,
+      "concurrency_limit": 100,
+      "wall_time_ms": 16.486624954268336,
+      "requests_per_second": 6065.522826981656,
+      "p95_request_latency_ms": 14.448083937168121
+    }
+  },
+  "extraction": {
+    "cases": 120,
+    "expected_memories": 100,
+    "predicted_memories": 100,
+    "provider_or_schema_failures": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "scope_classification_accuracy": 1.0,
+    "slot_canonicalization_accuracy": 1.0,
+    "latency_ms": {
+      "p50": 1271.0742910858244,
+      "p95": 1472.6706671062857,
+      "mean": 1217.4777875149932
+    },
+    "tokens": {
+      "prompt": 58705,
+      "prompt_cache_hit": 46080,
+      "prompt_cache_miss": 12625,
+      "prompt_unclassified": 0,
+      "completion": 9025,
+      "total": 67730,
+      "per_session": 564.4166666666666
+    },
+    "estimated_cost_usd": 0.004423524000000002,
+    "estimated_cost_usd_per_session": 3.6862700000000016e-05,
+    "prices_per_million_tokens_usd": {
+      "cache_hit_input": 0.0028,
+      "cache_miss_input": 0.14,
+      "output": 0.28
+    },
+    "pricing_source": "https://api-docs.deepseek.com/quick_start/pricing/?article_id=article_1779470751466_8",
+    "pricing_as_of": "2026-07-28",
+    "pricing_note": "Cost uses measured cache-hit, cache-miss, and output tokens."
+  }
+}

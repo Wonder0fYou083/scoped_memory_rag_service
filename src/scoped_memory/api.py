@@ -140,6 +140,12 @@ class DeleteAllPayload(BaseModel):
     user_id: int | None = Field(default=None, gt=0)
 
 
+class DeleteUserDataPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirmation: Literal["DELETE ALL USER DATA"]
+    user_id: int | None = Field(default=None, gt=0)
+
+
 def _memory_payload(memory: StoredMemory) -> dict[str, Any]:
     return {
         "memory_id": memory.memory_id,
@@ -228,7 +234,7 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Scoped Memory RAG",
-        version="0.4.0",
+        version="0.5.0",
         description="Long-term scoped memory API for conversational voice agents.",
         lifespan=lifespan,
     )
@@ -592,7 +598,7 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail="session has no events")
         now = datetime.now(timezone.utc)
         try:
-            result = await services.memory.finalize_session(
+            prepared = await services.memory.prepare_session(
                 managed.session,
                 tuple(events),
                 now=now,
@@ -602,22 +608,27 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             raise HTTPException(
                 status_code=502, detail="memory extraction provider failed"
             ) from error
-        finalized = await asyncio.to_thread(
-            services.repository.finalize_managed_session,
-            user_id=managed.session.owner_user_id,
-            session_id=session_id,
-            finalized_at=now,
-            extracted_count=result.extracted_count,
-            selected_count=result.selected_count,
-            memory_ids=tuple(item.memory_id for item in result.stored_memories),
-        )
+        try:
+            committed = await asyncio.to_thread(
+                services.repository.commit_session_finalization,
+                user_id=managed.session.owner_user_id,
+                session_id=session_id,
+                expected_event_ids=tuple(item.event_id for item in events),
+                finalized_at=now,
+                extracted_count=prepared.extracted_count,
+                prepared_memories=prepared.prepared_memories,
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="session not found") from error
         return {
             "session_id": session_id,
-            "status": finalized.status.value,
-            "already_finalized": False,
-            "extracted_count": result.extracted_count,
-            "selected_count": result.selected_count,
-            "memories": [_memory_payload(item) for item in result.stored_memories],
+            "status": committed.session.status.value,
+            "already_finalized": committed.already_finalized,
+            "extracted_count": committed.session.extracted_count,
+            "selected_count": committed.session.selected_count,
+            "memories": [_memory_payload(item) for item in committed.memories],
         }
 
     @app.post("/v1/sessions/finalize")
@@ -790,6 +801,17 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             lifecycle_service().delete_all, user_id=resolved
         )
         return {"deleted_count": deleted_count}
+
+    @app.delete("/v1/user-data")
+    async def delete_user_data(
+        payload: DeleteUserDataPayload,
+        context: AuthContext = Depends(require_scope("memory:delete")),
+    ) -> dict[str, int]:
+        resolved = _resolve_user(context, payload.user_id)
+        memories, sessions = await asyncio.to_thread(
+            lifecycle_service().delete_user_data, user_id=resolved
+        )
+        return {"deleted_memories": memories, "deleted_sessions": sessions}
 
     @app.post("/v1/memories/reindex")
     async def reindex_memories(

@@ -37,11 +37,11 @@ class RetrievalQuery:
 
 @dataclass(slots=True, frozen=True)
 class RetrievalWeights:
-    semantic: float = 0.50
-    scope: float = 0.15
+    semantic: float = 0.65
+    scope: float = 0.05
     importance: float = 0.15
     confidence: float = 0.10
-    recency: float = 0.10
+    recency: float = 0.05
 
     def __post_init__(self) -> None:
         values = (

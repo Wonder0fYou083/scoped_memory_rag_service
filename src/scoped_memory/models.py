@@ -153,6 +153,26 @@ class MemoryCandidate:
 
 
 @dataclass(slots=True, frozen=True)
+class PreparedMemory:
+    """A validated memory plus persistence metadata prepared outside a transaction."""
+
+    candidate: MemoryCandidate
+    expires_at: datetime | None = None
+    embedding: tuple[float, ...] = ()
+    embedding_model: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.expires_at is not None:
+            _require_aware(self.expires_at, "expires_at")
+        if self.embedding and self.embedding_model is None:
+            raise ValueError("embedding requires embedding_model")
+        if self.embedding_model is not None and not self.embedding_model.strip():
+            raise ValueError("embedding_model cannot be empty")
+        if any(not math.isfinite(value) for value in self.embedding):
+            raise ValueError("embedding values must be finite")
+
+
+@dataclass(slots=True, frozen=True)
 class StoredMemory:
     memory_id: str
     key: MemoryKey
@@ -291,3 +311,12 @@ class ManagedConversationSession:
             raise ValueError("active session cannot have finalized_at")
         if self.status == SessionStatus.FINALIZED and self.finalized_at is None:
             raise ValueError("finalized session requires finalized_at")
+
+
+@dataclass(slots=True, frozen=True)
+class FinalizationCommit:
+    """Atomic persistence result for a managed session finalization."""
+
+    session: ManagedConversationSession
+    memories: tuple[StoredMemory, ...]
+    already_finalized: bool

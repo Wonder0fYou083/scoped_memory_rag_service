@@ -8,6 +8,7 @@ from scoped_memory.models import (
     ConversationSession,
     MemoryCandidate,
     MemoryScope,
+    PreparedMemory,
     SessionStatus,
     SpeakerType,
 )
@@ -151,3 +152,59 @@ def test_sqlite_managed_session_events_and_finalization_survive_reopen(tmp_path)
             )
         )
     reopened.close()
+
+
+def test_sqlite_atomic_finalization_rejects_changed_event_snapshot(tmp_path):
+    repository = SQLiteMemoryRepository(tmp_path / "atomic.sqlite3")
+    session = ConversationSession(
+        session_id="call-atomic", owner_user_id=105, started_at=NOW, game_id="cod"
+    )
+    repository.create_session(session, created_at=NOW)
+    event = ConversationEvent(
+        event_id="event-1",
+        session_id=session.session_id,
+        user_id=105,
+        speaker=SpeakerType.USER,
+        content="I prefer sniper.",
+        created_at=NOW,
+    )
+    repository.append_session_event(event)
+    prepared = PreparedMemory(candidate(), embedding_model=None)
+
+    with pytest.raises(ValueError, match="changed during finalization"):
+        repository.commit_session_finalization(
+            user_id=105,
+            session_id=session.session_id,
+            expected_event_ids=(),
+            finalized_at=NOW + timedelta(minutes=1),
+            extracted_count=1,
+            prepared_memories=(prepared,),
+        )
+
+    assert repository.get(candidate().to_key()) is None
+    assert repository.get_session(user_id=105, session_id=session.session_id).status == SessionStatus.ACTIVE
+    repository.close()
+
+
+def test_sqlite_delete_user_data_removes_transcripts_and_memories(tmp_path):
+    repository = SQLiteMemoryRepository(tmp_path / "privacy.sqlite3")
+    session = ConversationSession(
+        session_id="private", owner_user_id=105, started_at=NOW
+    )
+    repository.create_session(session, created_at=NOW)
+    repository.append_session_event(
+        ConversationEvent(
+            event_id="private-event",
+            session_id="private",
+            user_id=105,
+            speaker=SpeakerType.USER,
+            content="private transcript",
+            created_at=NOW,
+        )
+    )
+    repository.upsert(candidate(), now=NOW)
+
+    assert repository.delete_user_data(user_id=105) == (1, 1)
+    assert repository.list_all(user_id=105) == []
+    assert repository.get_session(user_id=105, session_id="private") is None
+    repository.close()

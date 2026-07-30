@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
@@ -11,7 +12,6 @@ from scoped_memory.extraction.schemas import ExtractionResponse
 from scoped_memory.models import (
     ConversationEvent,
     ConversationSession,
-    MemoryScope,
     SessionParticipant,
     SpeakerType,
 )
@@ -120,3 +120,41 @@ def test_teammate_speaker_must_be_a_known_participant():
     evil = event(speaker=SpeakerType.TEAMMATE, speaker_ref="intruder")
     with pytest.raises(ValueError, match="session participant"):
         session().validate_events((evil,))
+
+
+@pytest.mark.asyncio
+async def test_extractor_repairs_schema_once_and_accumulates_usage():
+    invalid = '{"memories":[{"scope":"user_global","slot":"communication_style","value":"concise","content":"User prefers concise replies.","confidence":"high","importance":"medium","source_event_ids":["event-1"]}]}'
+    valid = '{"memories":[{"scope":"user_global","slot":"communication_style","value":"concise","content":"User prefers concise replies.","confidence":0.9,"importance":0.8,"source_event_ids":["event-1"]}]}'
+
+    class Completions:
+        def __init__(self):
+            self.calls = 0
+
+        async def create(self, **_kwargs):
+            self.calls += 1
+            content = invalid if self.calls == 1 else valid
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+                usage=SimpleNamespace(
+                    prompt_tokens=100,
+                    completion_tokens=20,
+                    total_tokens=120,
+                    prompt_cache_hit_tokens=60,
+                    prompt_cache_miss_tokens=40,
+                ),
+            )
+
+    completions = Completions()
+    client = SimpleNamespace(
+        chat=SimpleNamespace(completions=completions)
+    )
+    extractor = DeepSeekMemoryExtractor(client=client)
+    extracted = await extractor.extract(session(), (event(),))
+
+    assert len(extracted) == 1
+    assert completions.calls == 2
+    assert extractor.last_usage.prompt_tokens == 200
+    assert extractor.last_usage.completion_tokens == 40
+    assert extractor.last_usage.prompt_cache_hit_tokens == 120
+    assert extractor.last_usage.prompt_cache_miss_tokens == 80

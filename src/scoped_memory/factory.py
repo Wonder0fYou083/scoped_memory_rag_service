@@ -12,6 +12,7 @@ from scoped_memory.reranking.qwen import QwenReranker
 from scoped_memory.retrieval.service import MemoryRetrievalService
 from scoped_memory.service import SessionMemoryService
 from scoped_memory.storage.sqlite import SQLiteMemoryRepository
+from scoped_memory.storage.postgres import PostgresMemoryRepository
 from scoped_memory.storage.base import MemoryRepository
 from scoped_memory.observability import MetricsRegistry, configure_logging
 from scoped_memory.rate_limit import SlidingWindowRateLimiter
@@ -40,7 +41,14 @@ class ServiceContainer:
 def build_services(settings: Settings | None = None) -> ServiceContainer:
     settings = settings or Settings.from_env()
     configure_logging(settings.log_level)
-    repository = SQLiteMemoryRepository(settings.database_path)
+    repository: MemoryRepository
+    if settings.database_url:
+        repository = PostgresMemoryRepository(
+            settings.database_url,
+            vector_dimensions=settings.vector_dimensions,
+        )
+    else:
+        repository = SQLiteMemoryRepository(settings.database_path)
     extractor = DeepSeekMemoryExtractor.from_env()
     if settings.offline:
         embedder = HashingEmbeddingProvider()

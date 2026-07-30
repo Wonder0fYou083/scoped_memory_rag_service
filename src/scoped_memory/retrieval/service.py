@@ -22,7 +22,7 @@ from scoped_memory.retrieval.scoring import (
     normalized_cosine,
     recency_score,
 )
-from scoped_memory.storage.base import MemoryRepository
+from scoped_memory.storage.base import MemoryRepository, VectorSearchRepository
 
 
 @dataclass(slots=True, frozen=True)
@@ -59,33 +59,56 @@ class MemoryRetrievalService:
         self, query: RetrievalQuery, *, at: datetime
     ) -> RetrievalResult:
         started = perf_counter()
-        active = await asyncio.to_thread(
-            self._repository.list_active, user_id=query.user_id, at=at
-        )
-        eligible = self._scope_filter.apply(active, query=query, at=at)
-        if not eligible:
-            return self._empty_result(started, eligible_count=0)
-
+        vector_repository = isinstance(self._repository, VectorSearchRepository)
+        eligible: list[StoredMemory] | None = None
+        if not vector_repository:
+            active = await asyncio.to_thread(
+                self._repository.list_active, user_id=query.user_id, at=at
+            )
+            eligible = self._scope_filter.apply(active, query=query, at=at)
+            if not eligible:
+                return self._empty_result(started, eligible_count=0)
         query_vectors = await self._embedder.embed([query.text])
         if len(query_vectors) != 1:
             raise RuntimeError("embedder returned the wrong number of query vectors")
         query_embedding = query_vectors[0]
-        document_embeddings = await self._document_embeddings(eligible)
-        semantic = sorted(
-            (
-                _SemanticCandidate(
-                    memory=memory,
-                    embedding_similarity=normalized_cosine(
-                        query_embedding, document_embedding
-                    ),
-                )
-                for memory, document_embedding in zip(
-                    eligible, document_embeddings, strict=True
-                )
-            ),
-            key=lambda item: item.embedding_similarity,
-            reverse=True,
-        )[: query.semantic_top_n]
+        if vector_repository:
+            search = await asyncio.to_thread(
+                self._repository.semantic_search,
+                user_id=query.user_id,
+                at=at,
+                game_id=query.game_id,
+                teammate_ids=query.teammate_ids,
+                query_embedding=query_embedding,
+                embedding_model=self._embedder.model_name,
+                limit=query.semantic_top_n,
+            )
+            eligible_count = search.eligible_count
+            semantic = [
+                _SemanticCandidate(item.memory, item.similarity)
+                for item in search.matches
+            ]
+        else:
+            assert eligible is not None
+            eligible_count = len(eligible)
+            document_embeddings = await self._document_embeddings(eligible)
+            semantic = sorted(
+                (
+                    _SemanticCandidate(
+                        memory=memory,
+                        embedding_similarity=normalized_cosine(
+                            query_embedding, document_embedding
+                        ),
+                    )
+                    for memory, document_embedding in zip(
+                        eligible, document_embeddings, strict=True
+                    )
+                ),
+                key=lambda item: item.embedding_similarity,
+                reverse=True,
+            )[: query.semantic_top_n]
+        if not semantic:
+            return self._empty_result(started, eligible_count=eligible_count)
 
         documents = [self._document_text(item.memory) for item in semantic]
         reranker_succeeded = True
@@ -133,7 +156,7 @@ class MemoryRetrievalService:
         return RetrievalResult(
             hits=tuple(final_hits),
             context=self._context_formatter.format(final_hits),
-            eligible_count=len(eligible),
+            eligible_count=eligible_count,
             semantic_candidate_count=len(semantic),
             latency_ms=(perf_counter() - started) * 1_000,
             reranker_model=self._reranker.model_name,

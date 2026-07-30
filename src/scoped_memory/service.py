@@ -11,6 +11,7 @@ from scoped_memory.models import (
     ConversationEvent,
     ConversationSession,
     MemoryCandidate,
+    PreparedMemory,
     SessionParticipant,
     StoredMemory,
 )
@@ -24,6 +25,13 @@ class FinalizeSessionResult:
     extracted_count: int
     selected_count: int
     stored_memories: tuple[StoredMemory, ...]
+
+
+@dataclass(slots=True, frozen=True)
+class PreparedSessionResult:
+    extracted_count: int
+    selected_count: int
+    prepared_memories: tuple[PreparedMemory, ...]
 
 
 def _legacy_session(events: Sequence[ConversationEvent]) -> ConversationSession:
@@ -72,6 +80,39 @@ class SessionMemoryService:
         now: datetime,
         expires_at: datetime | None = None,
     ) -> FinalizeSessionResult:
+        prepared = await self.prepare_session(
+            session,
+            events,
+            now=now,
+            expires_at=expires_at,
+        )
+        stored = []
+        for item in prepared.prepared_memories:
+            memory = await asyncio.to_thread(
+                self._repository.upsert,
+                item.candidate,
+                now=now,
+                expires_at=item.expires_at,
+                embedding=item.embedding,
+                embedding_model=item.embedding_model,
+            )
+            stored.append(memory)
+        return FinalizeSessionResult(
+            extracted_count=prepared.extracted_count,
+            selected_count=prepared.selected_count,
+            stored_memories=tuple(stored),
+        )
+
+    async def prepare_session(
+        self,
+        session: ConversationSession | Sequence[ConversationEvent],
+        events: Sequence[ConversationEvent] | None = None,
+        *,
+        now: datetime,
+        expires_at: datetime | None = None,
+    ) -> PreparedSessionResult:
+        """Run model work without persistence so callers can commit atomically."""
+
         legacy_call = not isinstance(session, ConversationSession)
         if legacy_call:
             event_list = tuple(session)
@@ -110,21 +151,19 @@ class SessionMemoryService:
                 raise RuntimeError("embedder returned the wrong number of vectors")
             embedding_model = self._embedder.model_name
 
-        stored = []
-        for candidate, embedding in zip(canonicalized, embeddings, strict=True):
-            memory = await asyncio.to_thread(
-                self._repository.upsert,
-                candidate,
-                now=now,
+        prepared = tuple(
+            PreparedMemory(
+                candidate=candidate,
                 expires_at=expires_at,
                 embedding=embedding,
                 embedding_model=embedding_model,
             )
-            stored.append(memory)
-        return FinalizeSessionResult(
+            for candidate, embedding in zip(canonicalized, embeddings, strict=True)
+        )
+        return PreparedSessionResult(
             extracted_count=len(candidates),
             selected_count=len(canonicalized),
-            stored_memories=tuple(stored),
+            prepared_memories=prepared,
         )
 
     @staticmethod
