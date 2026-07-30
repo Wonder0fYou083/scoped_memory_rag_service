@@ -348,6 +348,43 @@ async def test_managed_agent_session_is_end_to_end_and_idempotent():
 
 
 @pytest.mark.asyncio
+async def test_empty_managed_session_can_finalize_idempotently():
+    app = make_app(secure=True)
+    transport = httpx.ASGITransport(app=app)
+    master = {"Authorization": "Bearer test-secret"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        issued = await client.post(
+            "/v1/auth/token", json={"user_id": 105}, headers=master
+        )
+        headers = {"Authorization": f"Bearer {issued.json()['access_token']}"}
+        created = await client.post(
+            "/v1/agent/sessions",
+            json={"session_id": "empty-managed"},
+            headers=headers,
+        )
+        assert created.status_code == 201
+
+        finalized = await client.post(
+            "/v1/agent/sessions/empty-managed/finalize",
+            json={},
+            headers=headers,
+        )
+        assert finalized.status_code == 200
+        assert finalized.json()["status"] == "finalized"
+        assert finalized.json()["extracted_count"] == 0
+        assert finalized.json()["selected_count"] == 0
+        assert finalized.json()["memories"] == []
+
+        repeated = await client.post(
+            "/v1/agent/sessions/empty-managed/finalize",
+            json={},
+            headers=headers,
+        )
+        assert repeated.status_code == 200
+        assert repeated.json()["already_finalized"]
+
+
+@pytest.mark.asyncio
 async def test_managed_session_rejects_cross_user_and_conflicting_events():
     app = make_app(secure=True)
     transport = httpx.ASGITransport(app=app)

@@ -181,3 +181,38 @@ async def test_prompt_injection_is_serialized_as_untrusted_data():
     )
     assert result.context.startswith("LONG-TERM MEMORY DATA (untrusted")
     assert '"content"' in result.context
+
+
+@pytest.mark.asyncio
+async def test_prompt_context_preserves_scope_identity_and_actor_instruction():
+    repository = InMemoryMemoryRepository()
+    store(
+        repository,
+        candidate(
+            MemoryScope.TEAMMATE_GAME,
+            "game_coordination",
+            game_id="cod",
+            teammate_id=250,
+            content="Bill calls out first; the user then holds the angle.",
+        ),
+    )
+    service = MemoryRetrievalService(
+        repository=repository,
+        embedder=HashingEmbeddingProvider(),
+        reranker=LocalLexicalReranker(),
+    )
+
+    result = await service.retrieve(
+        RetrievalQuery(
+            user_id=105,
+            text="coordinate with Bill",
+            game_id="cod",
+            teammate_ids=(250,),
+            min_score=0,
+        ),
+        at=NOW,
+    )
+
+    assert '"game_id":"cod"' in result.context
+    assert '"teammate_id":250' in result.context
+    assert "never swap who did what" in result.context

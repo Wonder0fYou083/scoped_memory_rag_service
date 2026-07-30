@@ -124,7 +124,11 @@ class SessionMemoryService:
             raise ValueError("expires_at cannot be before now")
         trusted_session.validate_events(event_list)
 
-        if legacy_call:
+        if not event_list:
+            # Empty voice/websocket sessions are valid lifecycle objects. Avoid a
+            # provider call and commit an empty, finalized snapshot atomically.
+            candidates = []
+        elif legacy_call:
             # Compatibility with the original one-argument extractor protocol.
             candidates = await self._extractor.extract(event_list)  # type: ignore[call-arg]
         else:

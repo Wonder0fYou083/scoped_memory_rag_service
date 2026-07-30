@@ -594,8 +594,6 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             )
         except KeyError as error:  # pragma: no cover - race with external storage
             raise HTTPException(status_code=404, detail="session not found") from error
-        if not events:
-            raise HTTPException(status_code=422, detail="session has no events")
         now = datetime.now(timezone.utc)
         try:
             prepared = await services.memory.prepare_session(
