@@ -17,14 +17,44 @@ from scoped_memory.models import (
     SessionParticipant,
     SessionStatus,
     SpeakerType,
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredToxicPhrase,
     StoredMemory,
 )
-from scoped_memory.storage.base import SemanticMatch, SemanticSearchResult
+from scoped_memory.storage.base import (
+    GameKnowledgeSemanticMatch,
+    GameKnowledgeSemanticSearchResult,
+    GameSlangSemanticMatch,
+    GameSlangSemanticSearchResult,
+    SemanticMatch,
+    SemanticSearchResult,
+    ToxicPhraseSemanticMatch,
+    ToxicPhraseSemanticSearchResult,
+)
 
 
 MEMORY_COLUMNS = """
 memory_id, user_id, scope, slot, game_id, teammate_id, value, content,
 confidence, importance, source_event_ids, created_at, updated_at, expires_at,
+embedding::text AS embedding_text, embedding_model
+"""
+
+GAME_KNOWLEDGE_COLUMNS = """
+game_id, knowledge_id, category, subcategory, title, content, source,
+source_url, author, publish_date, tags, classification_confidence,
+importance, classification_reason, created_at, updated_at,
+embedding::text AS embedding_text, embedding_model
+"""
+
+GAME_SLANG_COLUMNS = """
+game_id, slang_id, term, meaning, category, category_label, chinese_name,
+map_name, source, tags, confidence, importance, created_at, updated_at,
+embedding::text AS embedding_text, embedding_model
+"""
+
+TOXIC_PHRASE_COLUMNS = """
+phrase_id, phrase, intensity, tags, source_url, created_at, updated_at,
 embedding::text AS embedding_text, embedding_model
 """
 
@@ -214,6 +244,36 @@ class PostgresMemoryRepository:
                 (user_id,),
             ).fetchall()
         return [self._memory(row) for row in rows]
+
+    def list_game_knowledge(self, *, game_id: str) -> list[StoredGameKnowledge]:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"""SELECT {GAME_KNOWLEDGE_COLUMNS} FROM game_knowledge
+                WHERE game_id=%s ORDER BY updated_at DESC, knowledge_id""",
+                (game_id,),
+            ).fetchall()
+        return [self._game_knowledge(row) for row in rows]
+
+    def list_game_slang(self, *, game_id: str) -> list[StoredGameSlang]:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"""SELECT {GAME_SLANG_COLUMNS} FROM game_slang
+                WHERE game_id=%s ORDER BY updated_at DESC, slang_id""",
+                (game_id,),
+            ).fetchall()
+        return [self._game_slang(row) for row in rows]
+
+    def list_toxic_phrases(self) -> list[StoredToxicPhrase]:
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"""SELECT {TOXIC_PHRASE_COLUMNS} FROM toxic_phrases
+                ORDER BY intensity DESC, phrase_id"""
+            ).fetchall()
+        return [self._toxic_phrase(row) for row in rows]
 
     def get_by_id(self, *, user_id: int, memory_id: str) -> StoredMemory | None:
         with self._pool.connection() as connection:
@@ -479,6 +539,130 @@ class PostgresMemoryRepository:
             )
         return SemanticSearchResult(tuple(matches), int(eligible_count))
 
+    def semantic_search_game_knowledge(
+        self,
+        *,
+        game_id,
+        query_embedding,
+        embedding_model,
+        limit,
+    ) -> GameKnowledgeSemanticSearchResult:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        self._validate_embedding_dimensions(query_embedding)
+        vector = _vector_literal(query_embedding)
+        if vector is None:
+            return GameKnowledgeSemanticSearchResult((), 0)
+        with self._pool.connection() as connection:
+            eligible_count = connection.execute(
+                "SELECT count(*) AS count FROM game_knowledge WHERE game_id=%s",
+                (game_id,),
+            ).fetchone()["count"]
+            rows = connection.execute(
+                f"""SELECT {GAME_KNOWLEDGE_COLUMNS},
+                    (2.0 - (embedding <=> %s::vector)) / 2.0 AS similarity
+                FROM game_knowledge
+                WHERE game_id=%s AND embedding IS NOT NULL
+                  AND embedding_model=%s
+                ORDER BY embedding <=> %s::vector LIMIT %s""",
+                (vector, game_id, embedding_model, vector, limit),
+            ).fetchall()
+        matches = []
+        for row in rows:
+            similarity = float(row["similarity"])
+            if not math.isfinite(similarity):
+                similarity = 0.5
+            matches.append(
+                GameKnowledgeSemanticMatch(
+                    self._game_knowledge(row),
+                    max(0.0, min(1.0, similarity)),
+                )
+            )
+        return GameKnowledgeSemanticSearchResult(
+            tuple(matches), int(eligible_count)
+        )
+
+    def semantic_search_game_slang(
+        self,
+        *,
+        game_id,
+        query_embedding,
+        embedding_model,
+        limit,
+    ) -> GameSlangSemanticSearchResult:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        self._validate_embedding_dimensions(query_embedding)
+        vector = _vector_literal(query_embedding)
+        if vector is None:
+            return GameSlangSemanticSearchResult((), 0)
+        with self._pool.connection() as connection:
+            eligible_count = connection.execute(
+                "SELECT count(*) AS count FROM game_slang WHERE game_id=%s",
+                (game_id,),
+            ).fetchone()["count"]
+            rows = connection.execute(
+                f"""SELECT {GAME_SLANG_COLUMNS},
+                    (2.0 - (embedding <=> %s::vector)) / 2.0 AS similarity
+                FROM game_slang
+                WHERE game_id=%s AND embedding IS NOT NULL
+                  AND embedding_model=%s
+                ORDER BY embedding <=> %s::vector LIMIT %s""",
+                (vector, game_id, embedding_model, vector, limit),
+            ).fetchall()
+        matches = []
+        for row in rows:
+            similarity = float(row["similarity"])
+            if not math.isfinite(similarity):
+                similarity = 0.5
+            matches.append(
+                GameSlangSemanticMatch(
+                    self._game_slang(row),
+                    max(0.0, min(1.0, similarity)),
+                )
+            )
+        return GameSlangSemanticSearchResult(
+            tuple(matches), int(eligible_count)
+        )
+
+    def semantic_search_toxic_phrases(
+        self,
+        *,
+        query_embedding,
+        embedding_model,
+        limit,
+    ) -> ToxicPhraseSemanticSearchResult:
+        self._validate_embedding_dimensions(query_embedding)
+        vector = _vector_literal(query_embedding)
+        if vector is None:
+            return ToxicPhraseSemanticSearchResult((), 0)
+        with self._pool.connection() as connection:
+            eligible_count = connection.execute(
+                "SELECT count(*) AS count FROM toxic_phrases"
+            ).fetchone()["count"]
+            rows = connection.execute(
+                f"""SELECT {TOXIC_PHRASE_COLUMNS},
+                    (2.0 - (embedding <=> %s::vector)) / 2.0 AS similarity
+                FROM toxic_phrases
+                WHERE embedding IS NOT NULL AND embedding_model=%s
+                ORDER BY embedding <=> %s::vector LIMIT %s""",
+                (vector, embedding_model, vector, limit),
+            ).fetchall()
+        matches = []
+        for row in rows:
+            similarity = float(row["similarity"])
+            if not math.isfinite(similarity):
+                similarity = 0.5
+            matches.append(
+                ToxicPhraseSemanticMatch(
+                    self._toxic_phrase(row),
+                    max(0.0, min(1.0, similarity)),
+                )
+            )
+        return ToxicPhraseSemanticSearchResult(
+            tuple(matches), int(eligible_count)
+        )
+
     def health_check(self) -> bool:
         try:
             with self._pool.connection() as connection:
@@ -501,6 +685,64 @@ class PostgresMemoryRepository:
             importance=row["importance"], source_event_ids=tuple(row["source_event_ids"]),
             created_at=row["created_at"], updated_at=row["updated_at"],
             expires_at=row["expires_at"], embedding=_parse_vector(row["embedding_text"]),
+            embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _game_knowledge(row: dict[str, Any]) -> StoredGameKnowledge:
+        return StoredGameKnowledge(
+            game_id=row["game_id"],
+            knowledge_id=row["knowledge_id"],
+            category=row["category"],
+            subcategory=row["subcategory"],
+            title=row["title"],
+            content=row["content"],
+            source=row["source"],
+            source_url=row["source_url"],
+            confidence=row["classification_confidence"],
+            importance=row["importance"],
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            author=row["author"],
+            publish_date=row["publish_date"],
+            tags=tuple(row["tags"]),
+            classification_reason=row["classification_reason"],
+            embedding=_parse_vector(row["embedding_text"]),
+            embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _game_slang(row: dict[str, Any]) -> StoredGameSlang:
+        return StoredGameSlang(
+            game_id=row["game_id"],
+            slang_id=row["slang_id"],
+            term=row["term"],
+            meaning=row["meaning"],
+            category=row["category"],
+            category_label=row["category_label"],
+            confidence=row["confidence"],
+            importance=row["importance"],
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            chinese_name=row["chinese_name"],
+            map_name=row["map_name"],
+            source=row["source"],
+            tags=tuple(row["tags"]),
+            embedding=_parse_vector(row["embedding_text"]),
+            embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _toxic_phrase(row: dict[str, Any]) -> StoredToxicPhrase:
+        return StoredToxicPhrase(
+            phrase_id=row["phrase_id"],
+            phrase=row["phrase"],
+            intensity=row["intensity"],
+            source_url=row["source_url"],
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            tags=tuple(row["tags"]),
+            embedding=_parse_vector(row["embedding_text"]),
             embedding_model=row["embedding_model"],
         )
 

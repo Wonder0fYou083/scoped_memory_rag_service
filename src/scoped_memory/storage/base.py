@@ -10,6 +10,9 @@ from scoped_memory.models import (
     MemoryCandidate,
     MemoryKey,
     PreparedMemory,
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredToxicPhrase,
     StoredMemory,
 )
 
@@ -23,6 +26,42 @@ class SemanticMatch:
 @dataclass(slots=True, frozen=True)
 class SemanticSearchResult:
     matches: tuple[SemanticMatch, ...]
+    eligible_count: int
+
+
+@dataclass(slots=True, frozen=True)
+class GameKnowledgeSemanticMatch:
+    knowledge: StoredGameKnowledge
+    similarity: float
+
+
+@dataclass(slots=True, frozen=True)
+class GameKnowledgeSemanticSearchResult:
+    matches: tuple[GameKnowledgeSemanticMatch, ...]
+    eligible_count: int
+
+
+@dataclass(slots=True, frozen=True)
+class GameSlangSemanticMatch:
+    slang: StoredGameSlang
+    similarity: float
+
+
+@dataclass(slots=True, frozen=True)
+class GameSlangSemanticSearchResult:
+    matches: tuple[GameSlangSemanticMatch, ...]
+    eligible_count: int
+
+
+@dataclass(slots=True, frozen=True)
+class ToxicPhraseSemanticMatch:
+    phrase: StoredToxicPhrase
+    similarity: float
+
+
+@dataclass(slots=True, frozen=True)
+class ToxicPhraseSemanticSearchResult:
+    matches: tuple[ToxicPhraseSemanticMatch, ...]
     eligible_count: int
 
 
@@ -114,3 +153,53 @@ class VectorSearchRepository(Protocol):
         embedding_model: str,
         limit: int,
     ) -> SemanticSearchResult: ...
+
+
+@runtime_checkable
+class GameKnowledgeRepository(Protocol):
+    def list_game_knowledge(self, *, game_id: str) -> list[StoredGameKnowledge]: ...
+
+
+@runtime_checkable
+class VectorGameKnowledgeRepository(Protocol):
+    def semantic_search_game_knowledge(
+        self,
+        *,
+        game_id: str,
+        query_embedding: tuple[float, ...],
+        embedding_model: str,
+        limit: int,
+    ) -> GameKnowledgeSemanticSearchResult: ...
+
+
+@runtime_checkable
+class GameSlangRepository(Protocol):
+    def list_game_slang(self, *, game_id: str) -> list[StoredGameSlang]: ...
+
+
+@runtime_checkable
+class VectorGameSlangRepository(Protocol):
+    def semantic_search_game_slang(
+        self,
+        *,
+        game_id: str,
+        query_embedding: tuple[float, ...],
+        embedding_model: str,
+        limit: int,
+    ) -> GameSlangSemanticSearchResult: ...
+
+
+@runtime_checkable
+class ToxicPhraseRepository(Protocol):
+    def list_toxic_phrases(self) -> list[StoredToxicPhrase]: ...
+
+
+@runtime_checkable
+class VectorToxicPhraseRepository(Protocol):
+    def semantic_search_toxic_phrases(
+        self,
+        *,
+        query_embedding: tuple[float, ...],
+        embedding_model: str,
+        limit: int,
+    ) -> ToxicPhraseSemanticSearchResult: ...

@@ -25,6 +25,7 @@ class Settings:
     offline: bool = False
     api_key: str | None = None
     retrieval_half_life_days: float = 30.0
+    anger_threshold: float = 0.20
     allow_reranker_fallback: bool = True
     auth_required: bool = False
     jwt_secret: str | None = None
@@ -36,6 +37,8 @@ class Settings:
     def __post_init__(self) -> None:
         if self.retrieval_half_life_days <= 0:
             raise ValueError("retrieval_half_life_days must be positive")
+        if not 0 <= self.anger_threshold <= 1:
+            raise ValueError("anger_threshold must be within [0, 1]")
         if self.api_key is not None and not self.api_key.strip():
             raise ValueError("api_key cannot be empty")
         if self.requests_per_minute <= 0:
@@ -71,6 +74,9 @@ class Settings:
             api_key=os.environ.get("SCOPED_MEMORY_API_KEY") or None,
             retrieval_half_life_days=float(
                 os.environ.get("SCOPED_MEMORY_HALF_LIFE_DAYS", "30")
+            ),
+            anger_threshold=float(
+                os.environ.get("SCOPED_MEMORY_ANGER_THRESHOLD", "0.20")
             ),
             allow_reranker_fallback=_env_bool(
                 "SCOPED_MEMORY_ALLOW_RERANK_FALLBACK", True

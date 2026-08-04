@@ -8,7 +8,14 @@ from scoped_memory.embeddings.hashing import HashingEmbeddingProvider
 from scoped_memory.factory import ServiceContainer
 from scoped_memory.client import MemoryClient
 from scoped_memory.lifecycle import MemoryLifecycleService
-from scoped_memory.models import ConversationSession, MemoryCandidate, MemoryScope
+from scoped_memory.models import (
+    ConversationSession,
+    MemoryCandidate,
+    MemoryScope,
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredToxicPhrase,
+)
 from scoped_memory.policies.selective import SelectiveMemoryPolicy
 from scoped_memory.reranking.local import LocalLexicalReranker
 from scoped_memory.retrieval.service import MemoryRetrievalService
@@ -39,8 +46,73 @@ class StaticExtractor:
         ]
 
 
-def make_app(api_key="test-secret", *, secure=False, requests_per_minute=600):
+def make_app(
+    api_key="test-secret",
+    *,
+    secure=False,
+    requests_per_minute=600,
+    with_game_knowledge=False,
+    with_game_slang=False,
+    with_toxic_phrase=False,
+):
     repository = InMemoryMemoryRepository()
+    if with_game_knowledge:
+        repository.upsert_game_knowledge(
+            StoredGameKnowledge(
+                game_id="cod",
+                knowledge_id="sniper-basics",
+                category="guide",
+                subcategory="weapons",
+                title="Sniper basics",
+                content="Hold long angles when using a sniper rifle.",
+                source="test",
+                source_url="https://example.com/sniper-basics",
+                confidence=0.95,
+                importance=0.85,
+                created_at=NOW,
+                updated_at=NOW,
+                tags=("sniper", "angles"),
+            )
+        )
+    if with_game_slang:
+        repository.upsert_game_slang(
+            StoredGameSlang(
+                game_id="cod",
+                slang_id="slang-one-tap",
+                term="one tap",
+                meaning="Eliminating an enemy with a single headshot.",
+                category="operations",
+                category_label="Operations",
+                confidence=0.95,
+                importance=0.85,
+                created_at=NOW,
+                updated_at=NOW,
+                tags=("one tap", "headshot"),
+            )
+        )
+    if with_toxic_phrase:
+        repository.upsert_toxic_phrase(
+            StoredToxicPhrase(
+                phrase_id="toxic-one",
+                phrase="菜就多练，别他妈一边送一边嘴硬。",
+                intensity=0.9,
+                source_url="https://tieba.baidu.com/p/test",
+                created_at=NOW,
+                updated_at=NOW,
+                tags=("菜", "嘴硬"),
+            )
+        )
+        repository.upsert_toxic_phrase(
+            StoredToxicPhrase(
+                phrase_id="toxic-two",
+                phrase="打成这样还甩锅，你是真会给队友添堵。",
+                intensity=0.85,
+                source_url="https://tieba.baidu.com/p/test-two",
+                created_at=NOW,
+                updated_at=NOW,
+                tags=("甩锅", "队友"),
+            )
+        )
     embedder = HashingEmbeddingProvider()
     memory = SessionMemoryService(
         extractor=StaticExtractor(),
@@ -119,6 +191,92 @@ async def test_http_finalize_then_retrieve_for_voice_agent():
         body = retrieved.json()
         assert body["hits"][0]["memory"]["slot"] == "preferred_role"
         assert body["context"].startswith("LONG-TERM MEMORY DATA")
+
+
+@pytest.mark.asyncio
+async def test_http_retrieval_returns_one_separate_public_game_knowledge_hit():
+    app = make_app(with_game_knowledge=True)
+    transport = httpx.ASGITransport(app=app)
+    headers = {"Authorization": "Bearer test-secret"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        retrieved = await client.post(
+            "/v1/memories/retrieve",
+            json={
+                "user_id": 999,
+                "text": "How should I use a sniper rifle?",
+                "game_id": "cod",
+                "min_score": 1,
+            },
+            headers=headers,
+        )
+
+    assert retrieved.status_code == 200
+    body = retrieved.json()
+    assert body["hits"] == []
+    assert body["game_knowledge_hit"]["knowledge"]["knowledge_id"] == (
+        "sniper-basics"
+    )
+    assert body["metrics"]["game_knowledge_eligible_count"] == 1
+    assert '"record_type":"game_knowledge"' in body["context"]
+
+
+@pytest.mark.asyncio
+async def test_http_retrieval_returns_one_separate_public_game_slang_hit():
+    app = make_app(with_game_slang=True)
+    transport = httpx.ASGITransport(app=app)
+    headers = {"Authorization": "Bearer test-secret"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        retrieved = await client.post(
+            "/v1/memories/retrieve",
+            json={
+                "user_id": 999,
+                "text": "What does one tap headshot mean?",
+                "game_id": "cod",
+                "min_score": 1,
+            },
+            headers=headers,
+        )
+
+    assert retrieved.status_code == 200
+    body = retrieved.json()
+    assert body["hits"] == []
+    assert body["game_slang_hit"]["slang"]["slang_id"] == "slang-one-tap"
+    assert body["metrics"]["game_slang_eligible_count"] == 1
+    assert '"record_type":"game_slang"' in body["context"]
+
+
+@pytest.mark.asyncio
+async def test_http_retrieval_exposes_conditional_toxic_phrase_and_anger_metrics():
+    app = make_app(with_toxic_phrase=True)
+    transport = httpx.ASGITransport(app=app)
+    headers = {"Authorization": "Bearer test-secret"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        neutral = await client.post(
+            "/v1/memories/retrieve",
+            json={"user_id": 105, "text": "How do I improve?"},
+            headers=headers,
+        )
+        explicit = await client.post(
+            "/v1/memories/retrieve",
+            json={"user_id": 105, "text": "用脏话骂他一直送人头"},
+            headers=headers,
+        )
+
+    assert neutral.json()["toxic_phrase_hit"] is None
+    assert neutral.json()["toxic_phrase_hits"] == []
+    body = explicit.json()
+    assert body["toxic_phrase_hit"]["phrase"]["phrase_id"] == "toxic-one"
+    assert [
+        item["phrase"]["phrase_id"] for item in body["toxic_phrase_hits"]
+    ] == ["toxic-one", "toxic-two"]
+    assert all(
+        item["selection"] == "anger_gate_all"
+        for item in body["toxic_phrase_hits"]
+    )
+    assert body["metrics"]["explicit_toxic_request"] is True
+    assert body["metrics"]["toxic_phrase_eligible_count"] == 2
+    assert body["metrics"]["toxic_phrase_semantic_candidate_count"] == 0
+    assert body["metrics"]["toxic_phrase_recalled_count"] == 2
 
 
 @pytest.mark.asyncio

@@ -69,6 +69,7 @@ def build_services(settings: Settings | None = None) -> ServiceContainer:
         embedder=embedder,
         reranker=reranker,
         half_life_days=settings.retrieval_half_life_days,
+        anger_threshold=settings.anger_threshold,
         allow_reranker_fallback=settings.allow_reranker_fallback,
     )
     lifecycle = MemoryLifecycleService(repository=repository, embedder=embedder)

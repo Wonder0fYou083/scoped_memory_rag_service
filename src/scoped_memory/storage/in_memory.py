@@ -12,6 +12,9 @@ from scoped_memory.models import (
     MemoryKey,
     PreparedMemory,
     SessionStatus,
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredToxicPhrase,
     StoredMemory,
 )
 
@@ -19,6 +22,9 @@ from scoped_memory.models import (
 class InMemoryMemoryRepository:
     def __init__(self) -> None:
         self._memories: dict[MemoryKey, StoredMemory] = {}
+        self._game_knowledge: dict[tuple[str, str], StoredGameKnowledge] = {}
+        self._game_slang: dict[tuple[str, str], StoredGameSlang] = {}
+        self._toxic_phrases: dict[str, StoredToxicPhrase] = {}
         self._sessions: dict[tuple[int, str], ManagedConversationSession] = {}
         self._events: dict[tuple[int, str], list[ConversationEvent]] = {}
         self._lock = RLock()
@@ -91,6 +97,41 @@ class InMemoryMemoryRepository:
             for memory in self._memories.values()
             if memory.key.user_id == user_id
         ]
+
+    def upsert_game_knowledge(
+        self, knowledge: StoredGameKnowledge
+    ) -> StoredGameKnowledge:
+        self._game_knowledge[(knowledge.game_id, knowledge.knowledge_id)] = knowledge
+        return knowledge
+
+    def list_game_knowledge(self, *, game_id: str) -> list[StoredGameKnowledge]:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        return [
+            knowledge
+            for (stored_game_id, _), knowledge in self._game_knowledge.items()
+            if stored_game_id == game_id
+        ]
+
+    def upsert_game_slang(self, slang: StoredGameSlang) -> StoredGameSlang:
+        self._game_slang[(slang.game_id, slang.slang_id)] = slang
+        return slang
+
+    def list_game_slang(self, *, game_id: str) -> list[StoredGameSlang]:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        return [
+            slang
+            for (stored_game_id, _), slang in self._game_slang.items()
+            if stored_game_id == game_id
+        ]
+
+    def upsert_toxic_phrase(self, phrase: StoredToxicPhrase) -> StoredToxicPhrase:
+        self._toxic_phrases[phrase.phrase_id] = phrase
+        return phrase
+
+    def list_toxic_phrases(self) -> list[StoredToxicPhrase]:
+        return list(self._toxic_phrases.values())
 
     def get_by_id(self, *, user_id: int, memory_id: str) -> StoredMemory | None:
         return next(

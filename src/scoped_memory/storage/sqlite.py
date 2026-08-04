@@ -20,6 +20,9 @@ from scoped_memory.models import (
     SessionParticipant,
     SessionStatus,
     SpeakerType,
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredToxicPhrase,
     StoredMemory,
 )
 
@@ -46,9 +49,9 @@ class SQLiteMemoryRepository:
             version = int(
                 self._connection.execute("PRAGMA user_version").fetchone()[0]
             )
-            if version > 2:
+            if version > 6:
                 raise RuntimeError(
-                    f"database schema version {version} is newer than supported version 2"
+                    f"database schema version {version} is newer than supported version 6"
                 )
             self._connection.execute(
                 """
@@ -117,7 +120,102 @@ class SQLiteMemoryRepository:
                 ON conversation_events(owner_user_id, session_id, created_at)
                 """
             )
-            self._connection.execute("PRAGMA user_version=2")
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS game_knowledge (
+                    game_id TEXT NOT NULL,
+                    knowledge_id TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    subcategory TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    source_url TEXT NOT NULL,
+                    author TEXT NOT NULL DEFAULT '',
+                    publish_date TEXT NOT NULL DEFAULT '',
+                    tags TEXT NOT NULL DEFAULT '[]',
+                    classification_confidence REAL NOT NULL
+                        CHECK (classification_confidence >= 0
+                            AND classification_confidence <= 1),
+                    importance REAL NOT NULL DEFAULT 0.7
+                        CHECK (importance >= 0 AND importance <= 1),
+                    classification_reason TEXT NOT NULL DEFAULT '',
+                    stats TEXT NOT NULL DEFAULT '{}',
+                    seed_keyword TEXT NOT NULL DEFAULT '',
+                    genre_hint TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    embedding TEXT NOT NULL DEFAULT '[]',
+                    embedding_model TEXT,
+                    PRIMARY KEY(game_id, knowledge_id),
+                    UNIQUE(game_id, source_url)
+                )
+                """
+            )
+            if version == 3:
+                self._connection.execute(
+                    """
+                    ALTER TABLE game_knowledge
+                    ADD COLUMN importance REAL NOT NULL DEFAULT 0.7
+                        CHECK (importance >= 0 AND importance <= 1)
+                    """
+                )
+            self._connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_game_knowledge_game_category
+                ON game_knowledge(game_id, category, subcategory)
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS game_slang (
+                    game_id TEXT NOT NULL,
+                    slang_id TEXT NOT NULL,
+                    term TEXT NOT NULL,
+                    meaning TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    category_label TEXT NOT NULL,
+                    chinese_name TEXT NOT NULL DEFAULT '',
+                    map_name TEXT NOT NULL DEFAULT '',
+                    source TEXT NOT NULL DEFAULT 'dataset',
+                    tags TEXT NOT NULL DEFAULT '[]',
+                    confidence REAL NOT NULL
+                        CHECK (confidence >= 0 AND confidence <= 1),
+                    importance REAL NOT NULL
+                        CHECK (importance >= 0 AND importance <= 1),
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    embedding TEXT NOT NULL DEFAULT '[]',
+                    embedding_model TEXT,
+                    PRIMARY KEY(game_id, slang_id),
+                    UNIQUE(game_id, category, term)
+                )
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_game_slang_game_category
+                ON game_slang(game_id, category, term)
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS toxic_phrases (
+                    phrase_id TEXT PRIMARY KEY,
+                    phrase TEXT NOT NULL,
+                    intensity REAL NOT NULL
+                        CHECK (intensity >= 0 AND intensity <= 1),
+                    tags TEXT NOT NULL DEFAULT '[]',
+                    source_url TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    embedding TEXT NOT NULL DEFAULT '[]',
+                    embedding_model TEXT,
+                    UNIQUE(phrase)
+                )
+                """
+            )
+            self._connection.execute("PRAGMA user_version=6")
 
     def upsert(
         self,
@@ -251,6 +349,39 @@ class SQLiteMemoryRepository:
                 (user_id,),
             ).fetchall()
         return [self._from_row(row) for row in rows]
+
+    def list_game_knowledge(self, *, game_id: str) -> list[StoredGameKnowledge]:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT * FROM game_knowledge
+                WHERE game_id=? ORDER BY updated_at DESC, knowledge_id
+                """,
+                (game_id,),
+            ).fetchall()
+        return [self._game_knowledge_from_row(row) for row in rows]
+
+    def list_game_slang(self, *, game_id: str) -> list[StoredGameSlang]:
+        if not game_id.strip():
+            raise ValueError("game_id cannot be empty")
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT * FROM game_slang
+                WHERE game_id=? ORDER BY updated_at DESC, slang_id
+                """,
+                (game_id,),
+            ).fetchall()
+        return [self._game_slang_from_row(row) for row in rows]
+
+    def list_toxic_phrases(self) -> list[StoredToxicPhrase]:
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT * FROM toxic_phrases ORDER BY intensity DESC, phrase_id"
+            ).fetchall()
+        return [self._toxic_phrase_from_row(row) for row in rows]
 
     def get_by_id(self, *, user_id: int, memory_id: str) -> StoredMemory | None:
         if not memory_id.strip():
@@ -642,6 +773,64 @@ class SQLiteMemoryRepository:
                 if row["expires_at"] is not None
                 else None
             ),
+            embedding=tuple(json.loads(row["embedding"])),
+            embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _game_knowledge_from_row(row: sqlite3.Row) -> StoredGameKnowledge:
+        return StoredGameKnowledge(
+            game_id=row["game_id"],
+            knowledge_id=row["knowledge_id"],
+            category=row["category"],
+            subcategory=row["subcategory"],
+            title=row["title"],
+            content=row["content"],
+            source=row["source"],
+            source_url=row["source_url"],
+            confidence=row["classification_confidence"],
+            importance=row["importance"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            updated_at=datetime.fromisoformat(row["updated_at"]),
+            author=row["author"],
+            publish_date=row["publish_date"],
+            tags=tuple(json.loads(row["tags"])),
+            classification_reason=row["classification_reason"],
+            embedding=tuple(json.loads(row["embedding"])),
+            embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _game_slang_from_row(row: sqlite3.Row) -> StoredGameSlang:
+        return StoredGameSlang(
+            game_id=row["game_id"],
+            slang_id=row["slang_id"],
+            term=row["term"],
+            meaning=row["meaning"],
+            category=row["category"],
+            category_label=row["category_label"],
+            confidence=row["confidence"],
+            importance=row["importance"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            updated_at=datetime.fromisoformat(row["updated_at"]),
+            chinese_name=row["chinese_name"],
+            map_name=row["map_name"],
+            source=row["source"],
+            tags=tuple(json.loads(row["tags"])),
+            embedding=tuple(json.loads(row["embedding"])),
+            embedding_model=row["embedding_model"],
+        )
+
+    @staticmethod
+    def _toxic_phrase_from_row(row: sqlite3.Row) -> StoredToxicPhrase:
+        return StoredToxicPhrase(
+            phrase_id=row["phrase_id"],
+            phrase=row["phrase"],
+            intensity=row["intensity"],
+            source_url=row["source_url"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            updated_at=datetime.fromisoformat(row["updated_at"]),
+            tags=tuple(json.loads(row["tags"])),
             embedding=tuple(json.loads(row["embedding"])),
             embedding_model=row["embedding_model"],
         )

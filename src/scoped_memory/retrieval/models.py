@@ -3,7 +3,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from scoped_memory.models import StoredMemory
+from scoped_memory.models import (
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredMemory,
+    StoredToxicPhrase,
+)
 
 
 @dataclass(slots=True, frozen=True)
@@ -68,11 +73,52 @@ class RetrievalHit:
 
 
 @dataclass(slots=True, frozen=True)
+class GameKnowledgeHit:
+    knowledge: StoredGameKnowledge
+    embedding_similarity: float
+    rerank_score: float
+    scope_score: float
+    recency_score: float
+    combined_score: float
+
+
+@dataclass(slots=True, frozen=True)
+class GameSlangHit:
+    slang: StoredGameSlang
+    embedding_similarity: float
+    rerank_score: float
+    scope_score: float
+    recency_score: float
+    combined_score: float
+
+
+@dataclass(slots=True, frozen=True)
+class ToxicPhraseHit:
+    phrase: StoredToxicPhrase
+
+
+@dataclass(slots=True, frozen=True)
 class RetrievalResult:
     hits: tuple[RetrievalHit, ...]
+    game_knowledge_hit: GameKnowledgeHit | None
+    game_slang_hit: GameSlangHit | None
+    toxic_phrase_hits: tuple[ToxicPhraseHit, ...]
     context: str
     eligible_count: int
     semantic_candidate_count: int
+    game_knowledge_eligible_count: int
+    game_knowledge_semantic_candidate_count: int
+    game_slang_eligible_count: int
+    game_slang_semantic_candidate_count: int
+    toxic_phrase_eligible_count: int
+    toxic_phrase_semantic_candidate_count: int
+    anger_score: float
+    explicit_toxic_request: bool
     latency_ms: float
     reranker_model: str
     reranker_succeeded: bool
+
+    @property
+    def toxic_phrase_hit(self) -> ToxicPhraseHit | None:
+        """Backward-compatible access to the first recalled toxic phrase."""
+        return self.toxic_phrase_hits[0] if self.toxic_phrase_hits else None

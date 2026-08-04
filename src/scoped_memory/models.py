@@ -221,6 +221,151 @@ class StoredMemory:
 
 
 @dataclass(slots=True, frozen=True)
+class StoredGameKnowledge:
+    """Public game knowledge shared by every user."""
+
+    game_id: str
+    knowledge_id: str
+    category: str
+    subcategory: str
+    title: str
+    content: str
+    source: str
+    source_url: str
+    confidence: float
+    importance: float
+    created_at: datetime
+    updated_at: datetime
+    author: str = ""
+    publish_date: str = ""
+    tags: tuple[str, ...] = ()
+    classification_reason: str = ""
+    embedding: tuple[float, ...] = ()
+    embedding_model: str | None = None
+
+    def __post_init__(self) -> None:
+        required = {
+            "game_id": self.game_id,
+            "knowledge_id": self.knowledge_id,
+            "category": self.category,
+            "subcategory": self.subcategory,
+            "title": self.title,
+            "content": self.content,
+            "source": self.source,
+            "source_url": self.source_url,
+        }
+        for field_name, value in required.items():
+            if not value.strip():
+                raise ValueError(f"{field_name} cannot be empty")
+        if not 0 <= self.confidence <= 1:
+            raise ValueError("confidence must be within [0, 1]")
+        if not 0 <= self.importance <= 1:
+            raise ValueError("importance must be within [0, 1]")
+        if any(not tag.strip() for tag in self.tags):
+            raise ValueError("tags cannot contain empty values")
+        _require_aware(self.created_at, "created_at")
+        _require_aware(self.updated_at, "updated_at")
+        if self.updated_at < self.created_at:
+            raise ValueError("updated_at cannot be before created_at")
+        if self.embedding_model is not None and not self.embedding_model.strip():
+            raise ValueError("embedding_model cannot be empty")
+        if self.embedding and self.embedding_model is None:
+            raise ValueError("embedding requires embedding_model")
+        if any(not math.isfinite(value) for value in self.embedding):
+            raise ValueError("embedding values must be finite")
+
+
+@dataclass(slots=True, frozen=True)
+class StoredGameSlang:
+    """Public game slang/meme entry shared by every user."""
+
+    game_id: str
+    slang_id: str
+    term: str
+    meaning: str
+    category: str
+    category_label: str
+    confidence: float
+    importance: float
+    created_at: datetime
+    updated_at: datetime
+    chinese_name: str = ""
+    map_name: str = ""
+    source: str = "dataset"
+    tags: tuple[str, ...] = ()
+    embedding: tuple[float, ...] = ()
+    embedding_model: str | None = None
+
+    def __post_init__(self) -> None:
+        required = {
+            "game_id": self.game_id,
+            "slang_id": self.slang_id,
+            "term": self.term,
+            "meaning": self.meaning,
+            "category": self.category,
+            "category_label": self.category_label,
+            "source": self.source,
+        }
+        for field_name, value in required.items():
+            if not value.strip():
+                raise ValueError(f"{field_name} cannot be empty")
+        if not 0 <= self.confidence <= 1:
+            raise ValueError("confidence must be within [0, 1]")
+        if not 0 <= self.importance <= 1:
+            raise ValueError("importance must be within [0, 1]")
+        if any(not tag.strip() for tag in self.tags):
+            raise ValueError("tags cannot contain empty values")
+        _require_aware(self.created_at, "created_at")
+        _require_aware(self.updated_at, "updated_at")
+        if self.updated_at < self.created_at:
+            raise ValueError("updated_at cannot be before created_at")
+        if self.embedding_model is not None and not self.embedding_model.strip():
+            raise ValueError("embedding_model cannot be empty")
+        if self.embedding and self.embedding_model is None:
+            raise ValueError("embedding requires embedding_model")
+        if any(not math.isfinite(value) for value in self.embedding):
+            raise ValueError("embedding values must be finite")
+
+
+@dataclass(slots=True, frozen=True)
+class StoredToxicPhrase:
+    """Conditionally retrieved coarse-language style example."""
+
+    phrase_id: str
+    phrase: str
+    intensity: float
+    source_url: str
+    created_at: datetime
+    updated_at: datetime
+    tags: tuple[str, ...] = ()
+    embedding: tuple[float, ...] = ()
+    embedding_model: str | None = None
+
+    def __post_init__(self) -> None:
+        for field_name, value in {
+            "phrase_id": self.phrase_id,
+            "phrase": self.phrase,
+            "source_url": self.source_url,
+        }.items():
+            if not value.strip():
+                raise ValueError(f"{field_name} cannot be empty")
+        if not 0 <= self.intensity <= 1:
+            raise ValueError("intensity must be within [0, 1]")
+        if any(not tag.strip() for tag in self.tags):
+            raise ValueError("tags cannot contain empty values")
+        _require_aware(self.created_at, "created_at")
+        _require_aware(self.updated_at, "updated_at")
+        if self.updated_at < self.created_at:
+            raise ValueError("updated_at cannot be before created_at")
+        if self.embedding_model is not None and not self.embedding_model.strip():
+            raise ValueError("embedding_model cannot be empty")
+        if self.embedding and self.embedding_model is None:
+            raise ValueError("embedding requires embedding_model")
+        if any(not math.isfinite(value) for value in self.embedding):
+            raise ValueError("embedding values must be finite")
+
+
+@dataclass(slots=True, frozen=True)
 class SessionParticipant:
     speaker_ref: str
     user_id: int

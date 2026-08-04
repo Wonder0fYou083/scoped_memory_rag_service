@@ -26,7 +26,13 @@ from scoped_memory.models import (
     StoredMemory,
 )
 from scoped_memory.rate_limit import RateLimitExceeded
-from scoped_memory.retrieval.models import RetrievalHit, RetrievalQuery
+from scoped_memory.retrieval.models import (
+    GameKnowledgeHit,
+    GameSlangHit,
+    RetrievalHit,
+    RetrievalQuery,
+    ToxicPhraseHit,
+)
 from scoped_memory.security import AuthContext, AuthenticationError
 
 
@@ -176,6 +182,81 @@ def _hit_payload(hit: RetrievalHit) -> dict[str, Any]:
             "recency": hit.recency_score,
             "combined": hit.combined_score,
         },
+    }
+
+
+def _game_knowledge_hit_payload(hit: GameKnowledgeHit) -> dict[str, Any]:
+    knowledge = hit.knowledge
+    return {
+        "knowledge": {
+            "knowledge_id": knowledge.knowledge_id,
+            "game_id": knowledge.game_id,
+            "category": knowledge.category,
+            "subcategory": knowledge.subcategory,
+            "title": knowledge.title,
+            "content": knowledge.content,
+            "tags": list(knowledge.tags),
+            "source": knowledge.source,
+            "source_url": knowledge.source_url,
+            "author": knowledge.author,
+            "publish_date": knowledge.publish_date,
+            "confidence": knowledge.confidence,
+            "importance": knowledge.importance,
+            "classification_reason": knowledge.classification_reason,
+            "updated_at": knowledge.updated_at.isoformat(),
+            "embedding_model": knowledge.embedding_model,
+        },
+        "scores": {
+            "embedding_similarity": hit.embedding_similarity,
+            "rerank": hit.rerank_score,
+            "scope": hit.scope_score,
+            "recency": hit.recency_score,
+            "combined": hit.combined_score,
+        },
+    }
+
+
+def _game_slang_hit_payload(hit: GameSlangHit) -> dict[str, Any]:
+    slang = hit.slang
+    return {
+        "slang": {
+            "slang_id": slang.slang_id,
+            "game_id": slang.game_id,
+            "term": slang.term,
+            "meaning": slang.meaning,
+            "category": slang.category,
+            "category_label": slang.category_label,
+            "chinese_name": slang.chinese_name,
+            "map_name": slang.map_name,
+            "tags": list(slang.tags),
+            "source": slang.source,
+            "confidence": slang.confidence,
+            "importance": slang.importance,
+            "updated_at": slang.updated_at.isoformat(),
+            "embedding_model": slang.embedding_model,
+        },
+        "scores": {
+            "embedding_similarity": hit.embedding_similarity,
+            "rerank": hit.rerank_score,
+            "scope": hit.scope_score,
+            "recency": hit.recency_score,
+            "combined": hit.combined_score,
+        },
+    }
+
+
+def _toxic_phrase_hit_payload(hit: ToxicPhraseHit) -> dict[str, Any]:
+    phrase = hit.phrase
+    return {
+        "phrase": {
+            "phrase_id": phrase.phrase_id,
+            "text": phrase.phrase,
+            "intensity": phrase.intensity,
+            "tags": list(phrase.tags),
+            "source_url": phrase.source_url,
+            "embedding_model": phrase.embedding_model,
+        },
+        "selection": "anger_gate_all",
     }
 
 
@@ -544,9 +625,47 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             "context": result.context,
             "prompt_messages": prompt_messages,
             "hits": [_hit_payload(item) for item in result.hits],
+            "game_knowledge_hit": (
+                _game_knowledge_hit_payload(result.game_knowledge_hit)
+                if result.game_knowledge_hit is not None
+                else None
+            ),
+            "game_slang_hit": (
+                _game_slang_hit_payload(result.game_slang_hit)
+                if result.game_slang_hit is not None
+                else None
+            ),
+            "toxic_phrase_hit": (
+                _toxic_phrase_hit_payload(result.toxic_phrase_hit)
+                if result.toxic_phrase_hit is not None
+                else None
+            ),
+            "toxic_phrase_hits": [
+                _toxic_phrase_hit_payload(item)
+                for item in result.toxic_phrase_hits
+            ],
             "metrics": {
                 "eligible_count": result.eligible_count,
                 "semantic_candidate_count": result.semantic_candidate_count,
+                "game_knowledge_eligible_count": (
+                    result.game_knowledge_eligible_count
+                ),
+                "game_knowledge_semantic_candidate_count": (
+                    result.game_knowledge_semantic_candidate_count
+                ),
+                "game_slang_eligible_count": result.game_slang_eligible_count,
+                "game_slang_semantic_candidate_count": (
+                    result.game_slang_semantic_candidate_count
+                ),
+                "toxic_phrase_eligible_count": (
+                    result.toxic_phrase_eligible_count
+                ),
+                "toxic_phrase_semantic_candidate_count": (
+                    result.toxic_phrase_semantic_candidate_count
+                ),
+                "toxic_phrase_recalled_count": len(result.toxic_phrase_hits),
+                "anger_score": result.anger_score,
+                "explicit_toxic_request": result.explicit_toxic_request,
                 "latency_ms": result.latency_ms,
                 "reranker_model": result.reranker_model,
                 "reranker_succeeded": result.reranker_succeeded,
@@ -706,9 +825,47 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
         return {
             "context": result.context,
             "hits": [_hit_payload(item) for item in result.hits],
+            "game_knowledge_hit": (
+                _game_knowledge_hit_payload(result.game_knowledge_hit)
+                if result.game_knowledge_hit is not None
+                else None
+            ),
+            "game_slang_hit": (
+                _game_slang_hit_payload(result.game_slang_hit)
+                if result.game_slang_hit is not None
+                else None
+            ),
+            "toxic_phrase_hit": (
+                _toxic_phrase_hit_payload(result.toxic_phrase_hit)
+                if result.toxic_phrase_hit is not None
+                else None
+            ),
+            "toxic_phrase_hits": [
+                _toxic_phrase_hit_payload(item)
+                for item in result.toxic_phrase_hits
+            ],
             "metrics": {
                 "eligible_count": result.eligible_count,
                 "semantic_candidate_count": result.semantic_candidate_count,
+                "game_knowledge_eligible_count": (
+                    result.game_knowledge_eligible_count
+                ),
+                "game_knowledge_semantic_candidate_count": (
+                    result.game_knowledge_semantic_candidate_count
+                ),
+                "game_slang_eligible_count": result.game_slang_eligible_count,
+                "game_slang_semantic_candidate_count": (
+                    result.game_slang_semantic_candidate_count
+                ),
+                "toxic_phrase_eligible_count": (
+                    result.toxic_phrase_eligible_count
+                ),
+                "toxic_phrase_semantic_candidate_count": (
+                    result.toxic_phrase_semantic_candidate_count
+                ),
+                "toxic_phrase_recalled_count": len(result.toxic_phrase_hits),
+                "anger_score": result.anger_score,
+                "explicit_toxic_request": result.explicit_toxic_request,
                 "latency_ms": result.latency_ms,
                 "reranker_model": result.reranker_model,
                 "reranker_succeeded": result.reranker_succeeded,

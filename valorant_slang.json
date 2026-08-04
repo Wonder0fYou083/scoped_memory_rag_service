@@ -1,0 +1,4915 @@
+{
+  "meta": {
+    "name": "无畏契约黑话术语库",
+    "version": "1.0.0",
+    "total_entries": 1024,
+    "last_updated": "2026-07-14"
+  },
+  "categories": {
+    "agents": "特工/角色昵称",
+    "weapons": "武器/枪械昵称",
+    "equipment": "装备/护甲/道具",
+    "maps": "地图/点位",
+    "map_terms": "地图点位俗称",
+    "tactics": "战术/打法",
+    "operations": "操作/身法",
+    "abilities": "技能/技能使用",
+    "comms": "报点/通讯",
+    "social": "社区用语",
+    "abbreviations": "英文缩写",
+    "esports": "赛事/战队/选手",
+    "streamers": "主播/UP主",
+    "memes": "梗/热梗",
+    "ranks": "段位",
+    "skins": "皮肤",
+    "version_events": "版本事件",
+    "taunts": "嘲讽话语",
+    "internet_slang": "网络用语/黑话",
+    "daily_terms": "日常用语",
+    "quotes": "经典语录/台词"
+  },
+  "entries": [
+    {
+      "term": "风女",
+      "meaning": "捷风的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "Jett",
+      "meaning": "捷风的英文名",
+      "category": "agents"
+    },
+    {
+      "term": "火男",
+      "meaning": "不死鸟的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "炸弹妹",
+      "meaning": "雷兹的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "女鬼",
+      "meaning": "芮娜的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "夜露",
+      "meaning": "夜露的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "电妹",
+      "meaning": "霓虹的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "小动物",
+      "meaning": "盖可的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "奇乐",
+      "meaning": "奇乐的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "摄像头",
+      "meaning": "零的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "猎枭",
+      "meaning": "猎枭的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "铁臂",
+      "meaning": "铁臂的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "斯凯",
+      "meaning": "斯凯的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "机器人",
+      "meaning": "K/O的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "星礈",
+      "meaning": "星礈的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "幽影",
+      "meaning": "幽影的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "毒女",
+      "meaning": "蝰蛇的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "蛇女",
+      "meaning": "蝰蛇的另一个昵称",
+      "category": "agents"
+    },
+    {
+      "term": "烟男",
+      "meaning": "炼狱的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "布林斯通",
+      "meaning": "炼狱的英文名音译",
+      "category": "agents"
+    },
+    {
+      "term": "水男",
+      "meaning": "海神的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "钱包",
+      "meaning": "尚博勒的昵称",
+      "category": "agents"
+    },
+    {
+      "term": "死锁",
+      "meaning": "死锁的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "壹决",
+      "meaning": "壹决的常用称呼",
+      "category": "agents"
+    },
+    {
+      "term": "烟",
+      "meaning": "捷风C技能瞬云",
+      "category": "abilities"
+    },
+    {
+      "term": "升天",
+      "meaning": "捷风Q技能凌空",
+      "category": "abilities"
+    },
+    {
+      "term": "dash",
+      "meaning": "捷风E技能逐风",
+      "category": "abilities"
+    },
+    {
+      "term": "刀",
+      "meaning": "捷风大招飓刃",
+      "category": "abilities"
+    },
+    {
+      "term": "火墙",
+      "meaning": "不死鸟C技能",
+      "category": "abilities"
+    },
+    {
+      "term": "火闪",
+      "meaning": "不死鸟Q技能闪光曲球",
+      "category": "abilities"
+    },
+    {
+      "term": "火手",
+      "meaning": "不死鸟E技能燃烧之手",
+      "category": "abilities"
+    },
+    {
+      "term": "复活",
+      "meaning": "不死鸟大招再火一回",
+      "category": "abilities"
+    },
+    {
+      "term": "小机器人",
+      "meaning": "雷兹C技能爆破机器人",
+      "category": "abilities"
+    },
+    {
+      "term": "雷",
+      "meaning": "雷兹Q技能炸药包",
+      "category": "abilities"
+    },
+    {
+      "term": "炸弹跳",
+      "meaning": "雷兹E技能彩雷飞溅",
+      "category": "abilities"
+    },
+    {
+      "term": "火箭筒",
+      "meaning": "雷兹大招晚安焰火",
+      "category": "abilities"
+    },
+    {
+      "term": "眼",
+      "meaning": "芮娜C技能凝视",
+      "category": "abilities"
+    },
+    {
+      "term": "吃球",
+      "meaning": "芮娜Q技能噬魂",
+      "category": "abilities"
+    },
+    {
+      "term": "dismiss",
+      "meaning": "芮娜E技能逐散",
+      "category": "abilities"
+    },
+    {
+      "term": "开大",
+      "meaning": "芮娜大招女皇指令",
+      "category": "abilities"
+    },
+    {
+      "term": "脚步声",
+      "meaning": "夜露C技能假身",
+      "category": "abilities"
+    },
+    {
+      "term": "闪",
+      "meaning": "夜露Q技能闪光",
+      "category": "abilities"
+    },
+    {
+      "term": "TP",
+      "meaning": "夜露E技能传送",
+      "category": "abilities"
+    },
+    {
+      "term": "大招",
+      "meaning": "夜露大招空间漂移",
+      "category": "abilities"
+    },
+    {
+      "term": "墙",
+      "meaning": "霓虹C技能高速通道",
+      "category": "abilities"
+    },
+    {
+      "term": "震",
+      "meaning": "霓虹Q技能闪电弹",
+      "category": "abilities"
+    },
+    {
+      "term": "滑铲",
+      "meaning": "霓虹E技能极速滑铲",
+      "category": "abilities"
+    },
+    {
+      "term": "电箭",
+      "meaning": "霓虹大招超限暴走",
+      "category": "abilities"
+    },
+    {
+      "term": "爆爆虫",
+      "meaning": "盖可C技能爆爆",
+      "category": "abilities"
+    },
+    {
+      "term": "小飞机",
+      "meaning": "盖可Q技能翼眼",
+      "category": "abilities"
+    },
+    {
+      "term": "鱼",
+      "meaning": "盖可E技能炫晕",
+      "category": "abilities"
+    },
+    {
+      "term": "鲨鱼",
+      "meaning": "盖可大招鲨鲨",
+      "category": "abilities"
+    },
+    {
+      "term": "手雷",
+      "meaning": "奇乐C技能纳米蜂群",
+      "category": "abilities"
+    },
+    {
+      "term": "炮台",
+      "meaning": "奇乐E技能哨戒炮台",
+      "category": "abilities"
+    },
+    {
+      "term": "锁",
+      "meaning": "奇乐大招全面封锁",
+      "category": "abilities"
+    },
+    {
+      "term": "绊雷",
+      "meaning": "零C技能绊线",
+      "category": "abilities"
+    },
+    {
+      "term": "偷听",
+      "meaning": "零E技能监听",
+      "category": "abilities"
+    },
+    {
+      "term": "偷人",
+      "meaning": "零大招神经窃取",
+      "category": "abilities"
+    },
+    {
+      "term": "无人机",
+      "meaning": "猎枭C技能猎枭之眼",
+      "category": "abilities"
+    },
+    {
+      "term": "雷击箭",
+      "meaning": "猎枭Q技能电击箭",
+      "category": "abilities"
+    },
+    {
+      "term": "侦查箭",
+      "meaning": "猎枭E技能侦察箭",
+      "category": "abilities"
+    },
+    {
+      "term": "激光",
+      "meaning": "猎枭大招黑夜之怒",
+      "category": "abilities"
+    },
+    {
+      "term": "震荡",
+      "meaning": "铁臂C技能强震",
+      "category": "abilities"
+    },
+    {
+      "term": "闪点",
+      "meaning": "铁臂Q技能闪光点",
+      "category": "abilities"
+    },
+    {
+      "term": "地震",
+      "meaning": "铁臂E技能山崩地裂",
+      "category": "abilities"
+    },
+    {
+      "term": "奶",
+      "meaning": "斯凯C技能愈生之灵",
+      "category": "abilities"
+    },
+    {
+      "term": "闪光",
+      "meaning": "斯凯Q技能引路之鹰",
+      "category": "abilities"
+    },
+    {
+      "term": "狗",
+      "meaning": "斯凯E技能寻路之灵",
+      "category": "abilities"
+    },
+    {
+      "term": "大白菜",
+      "meaning": "斯凯大招追猎者",
+      "category": "abilities"
+    },
+    {
+      "term": "无效",
+      "meaning": "K/O大招无效/废除",
+      "category": "abilities"
+    },
+    {
+      "term": "星云",
+      "meaning": "星礈C技能星云",
+      "category": "abilities"
+    },
+    {
+      "term": "吸",
+      "meaning": "星礈Q技能重力井",
+      "category": "abilities"
+    },
+    {
+      "term": "宇宙分割",
+      "meaning": "星礈大招宇宙分割",
+      "category": "abilities"
+    },
+    {
+      "term": "传送",
+      "meaning": "幽影C技能暗影步",
+      "category": "abilities"
+    },
+    {
+      "term": "致盲",
+      "meaning": "幽影E技能黑暗笼罩",
+      "category": "abilities"
+    },
+    {
+      "term": "毒陷阱",
+      "meaning": "蝰蛇C技能蛇吻",
+      "category": "abilities"
+    },
+    {
+      "term": "毒球",
+      "meaning": "蝰蛇Q技能毒云",
+      "category": "abilities"
+    },
+    {
+      "term": "毒墙",
+      "meaning": "蝰蛇E技能毒幕",
+      "category": "abilities"
+    },
+    {
+      "term": "毒坑",
+      "meaning": "蝰蛇大招蝰蛇深坑",
+      "category": "abilities"
+    },
+    {
+      "term": "信标",
+      "meaning": "炼狱C技能激励信标",
+      "category": "abilities"
+    },
+    {
+      "term": "燃烧弹",
+      "meaning": "炼狱Q技能燃烧榴弹",
+      "category": "abilities"
+    },
+    {
+      "term": "轨道炮",
+      "meaning": "炼狱大招轨道打击",
+      "category": "abilities"
+    },
+    {
+      "term": "水墙",
+      "meaning": "海神C技能奔流",
+      "category": "abilities"
+    },
+    {
+      "term": "水盾",
+      "meaning": "海神Q技能海湾之盾",
+      "category": "abilities"
+    },
+    {
+      "term": "陷阱",
+      "meaning": "尚博勒C技能慢行",
+      "category": "abilities"
+    },
+    {
+      "term": "猎头",
+      "meaning": "尚博勒Q技能猎头手枪",
+      "category": "abilities"
+    },
+    {
+      "term": "大狙",
+      "meaning": "尚博勒大招孤高火力",
+      "category": "abilities"
+    },
+    {
+      "term": "传感器",
+      "meaning": "死锁C技能声波传感器",
+      "category": "abilities"
+    },
+    {
+      "term": "重力网",
+      "meaning": "死锁Q技能重力网",
+      "category": "abilities"
+    },
+    {
+      "term": "屏障",
+      "meaning": "死锁E技能屏障网",
+      "category": "abilities"
+    },
+    {
+      "term": "茧",
+      "meaning": "死锁大招消灭",
+      "category": "abilities"
+    },
+    {
+      "term": "脆弱",
+      "meaning": "壹决Q技能弱点",
+      "category": "abilities"
+    },
+    {
+      "term": "护盾",
+      "meaning": "壹决E技能双倍下注",
+      "category": "abilities"
+    },
+    {
+      "term": "决斗",
+      "meaning": "壹决大招决斗",
+      "category": "abilities"
+    },
+    {
+      "term": "暴徒",
+      "meaning": "Vandal 突击步枪",
+      "category": "weapons"
+    },
+    {
+      "term": "AK",
+      "meaning": "暴徒，因类似CS:GO的AK-47",
+      "category": "weapons"
+    },
+    {
+      "term": "幻象",
+      "meaning": "Phantom 突击步枪",
+      "category": "weapons"
+    },
+    {
+      "term": "M4",
+      "meaning": "幻象，因类似CS:GO的M4A4",
+      "category": "weapons"
+    },
+    {
+      "term": "幻影",
+      "meaning": "幻象的别称",
+      "category": "weapons"
+    },
+    {
+      "term": "消音M4",
+      "meaning": "幻象，带消音器的步枪",
+      "category": "weapons"
+    },
+    {
+      "term": "鬼魅",
+      "meaning": "Ghost 手枪",
+      "category": "weapons"
+    },
+    {
+      "term": "USP",
+      "meaning": "鬼魅，因类似CS的USP消音手枪",
+      "category": "weapons"
+    },
+    {
+      "term": "消音手枪",
+      "meaning": "鬼魅",
+      "category": "weapons"
+    },
+    {
+      "term": "神射",
+      "meaning": "Sheriff 左轮手枪",
+      "category": "weapons"
+    },
+    {
+      "term": "警长",
+      "meaning": "神射的官方中文名",
+      "category": "weapons"
+    },
+    {
+      "term": "沙鹰",
+      "meaning": "神射，因类似CS的沙漠之鹰",
+      "category": "weapons"
+    },
+    {
+      "term": "左轮",
+      "meaning": "神射",
+      "category": "weapons"
+    },
+    {
+      "term": "判官",
+      "meaning": "Judge 全自动霰弹枪",
+      "category": "weapons"
+    },
+    {
+      "term": "连喷",
+      "meaning": "判官，因为可以连续射击",
+      "category": "weapons"
+    },
+    {
+      "term": "狂徒",
+      "meaning": "Frenzy 全自动手枪",
+      "category": "weapons"
+    },
+    {
+      "term": "自动手枪",
+      "meaning": "狂徒",
+      "category": "weapons"
+    },
+    {
+      "term": "短管",
+      "meaning": "Shorty 霰弹手枪",
+      "category": "weapons"
+    },
+    {
+      "term": "小喷子",
+      "meaning": "短管",
+      "category": "weapons"
+    },
+    {
+      "term": "重炮",
+      "meaning": "Bucky 泵动式霰弹枪",
+      "category": "weapons"
+    },
+    {
+      "term": "单喷",
+      "meaning": "重炮",
+      "category": "weapons"
+    },
+    {
+      "term": "恶灵",
+      "meaning": "Spectre 冲锋枪",
+      "category": "weapons"
+    },
+    {
+      "term": "吹风机",
+      "meaning": "恶灵，形容其射速快的声音",
+      "category": "weapons"
+    },
+    {
+      "term": "微冲",
+      "meaning": "恶灵，微型冲锋枪",
+      "category": "weapons"
+    },
+    {
+      "term": "骇灵",
+      "meaning": "Stinger 冲锋枪",
+      "category": "weapons"
+    },
+    {
+      "term": "滋水枪",
+      "meaning": "骇灵，因其枪声和弹道",
+      "category": "weapons"
+    },
+    {
+      "term": "猛犸",
+      "meaning": "Bulldog 步枪",
+      "category": "weapons"
+    },
+    {
+      "term": "三连发",
+      "meaning": "猛犸，因其右键三连发模式",
+      "category": "weapons"
+    },
+    {
+      "term": "布尔狗",
+      "meaning": "猛犸 Bulldog 的音译",
+      "category": "weapons"
+    },
+    {
+      "term": "戍卫",
+      "meaning": "Guardian 半自动步枪",
+      "category": "weapons"
+    },
+    {
+      "term": "半自动",
+      "meaning": "戍卫",
+      "category": "weapons"
+    },
+    {
+      "term": "连狙",
+      "meaning": "戍卫，因其高伤害半自动狙击特性",
+      "category": "weapons"
+    },
+    {
+      "term": "飞将",
+      "meaning": "Marshal 狙击步枪",
+      "category": "weapons"
+    },
+    {
+      "term": "鸟狙",
+      "meaning": "飞将，轻狙击枪",
+      "category": "weapons"
+    },
+    {
+      "term": "轻狙",
+      "meaning": "飞将",
+      "category": "weapons"
+    },
+    {
+      "term": "冥驹",
+      "meaning": "Operator 重狙击步枪",
+      "category": "weapons"
+    },
+    {
+      "term": "重狙",
+      "meaning": "冥驹",
+      "category": "weapons"
+    },
+    {
+      "term": "OP",
+      "meaning": "冥驹 Operator 的简称",
+      "category": "weapons"
+    },
+    {
+      "term": "AWP",
+      "meaning": "冥驹，因类似CS的AWP",
+      "category": "weapons"
+    },
+    {
+      "term": "战神",
+      "meaning": "Ares 轻机枪",
+      "category": "weapons"
+    },
+    {
+      "term": "机枪",
+      "meaning": "战神或奥丁的统称",
+      "category": "weapons"
+    },
+    {
+      "term": "奥丁",
+      "meaning": "Odin 重机枪",
+      "category": "weapons"
+    },
+    {
+      "term": "大菠萝",
+      "meaning": "奥丁，因类似CS的M249",
+      "category": "weapons"
+    },
+    {
+      "term": "经典",
+      "meaning": "Classic 默认手枪",
+      "category": "weapons"
+    },
+    {
+      "term": "默认手枪",
+      "meaning": "经典",
+      "category": "weapons"
+    },
+    {
+      "term": "爪子刀",
+      "meaning": "近战武器皮肤之一",
+      "category": "weapons"
+    },
+    {
+      "term": "蝴蝶刀",
+      "meaning": "近战武器皮肤之一",
+      "category": "weapons"
+    },
+    {
+      "term": "重甲",
+      "meaning": "全护甲，提供50点护甲",
+      "category": "equipment"
+    },
+    {
+      "term": "全甲",
+      "meaning": "重甲",
+      "category": "equipment"
+    },
+    {
+      "term": "大甲",
+      "meaning": "重甲",
+      "category": "equipment"
+    },
+    {
+      "term": "轻甲",
+      "meaning": "半护甲，提供25点护甲",
+      "category": "equipment"
+    },
+    {
+      "term": "小甲",
+      "meaning": "轻甲",
+      "category": "equipment"
+    },
+    {
+      "term": "半甲",
+      "meaning": "轻甲",
+      "category": "equipment"
+    },
+    {
+      "term": "闪光弹",
+      "meaning": "致盲效果的技能",
+      "category": "equipment"
+    },
+    {
+      "term": "烟雾弹",
+      "meaning": "遮挡视野的技能",
+      "category": "equipment"
+    },
+    {
+      "term": "火",
+      "meaning": "燃烧弹或火焰类技能",
+      "category": "equipment"
+    },
+    {
+      "term": "治疗",
+      "meaning": "恢复生命值的技能",
+      "category": "equipment"
+    },
+    {
+      "term": "冰墙",
+      "meaning": "贤者的冰墙技能",
+      "category": "equipment"
+    },
+    {
+      "term": "绊线",
+      "meaning": "触发式陷阱，如贤者的减速球或绊雷",
+      "category": "equipment"
+    },
+    {
+      "term": "箭",
+      "meaning": "苏法的侦查箭",
+      "category": "equipment"
+    },
+    {
+      "term": "扫描",
+      "meaning": "范围探测技能",
+      "category": "equipment"
+    },
+    {
+      "term": "毒",
+      "meaning": "毒气或毒墙类技能",
+      "category": "equipment"
+    },
+    {
+      "term": "小技能",
+      "meaning": "C、Q、E普通技能",
+      "category": "equipment"
+    },
+    {
+      "term": "C技能",
+      "meaning": "默认键位C的技能",
+      "category": "equipment"
+    },
+    {
+      "term": "Q技能",
+      "meaning": "默认键位Q的技能",
+      "category": "equipment"
+    },
+    {
+      "term": "E技能",
+      "meaning": "默认键位E的招牌技能",
+      "category": "equipment"
+    },
+    {
+      "term": "沉默",
+      "meaning": "使敌人无法使用技能的效果",
+      "category": "equipment"
+    },
+    {
+      "term": "减速",
+      "meaning": "降低移动速度的效果",
+      "category": "equipment"
+    },
+    {
+      "term": "奶妈",
+      "meaning": "贤者或斯凯的治疗能力",
+      "category": "equipment"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "A大",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "A小",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "A包点",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "B大",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "B小",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "B包点",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "中路",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "中路拱门",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "A厅",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "B厅",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "树位",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "披萨",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "A连接",
+      "category": "map_terms"
+    },
+    {
+      "map": "亚海悬城",
+      "term": "B连接",
+      "category": "map_terms"
+    },
+    {
+      "map": "源工重镇",
+      "term": "A浴室",
+      "category": "map_terms"
+    },
+    {
+      "map": "源工重镇",
+      "term": "B长管",
+      "category": "map_terms"
+    },
+    {
+      "map": "源工重镇",
+      "term": "B肘子",
+      "category": "map_terms"
+    },
+    {
+      "map": "源工重镇",
+      "term": "传送门",
+      "category": "map_terms"
+    },
+    {
+      "map": "源工重镇",
+      "term": "B水烟",
+      "category": "map_terms"
+    },
+    {
+      "map": "隐世修所",
+      "term": "A天堂",
+      "category": "map_terms"
+    },
+    {
+      "map": "隐世修所",
+      "term": "C大",
+      "category": "map_terms"
+    },
+    {
+      "map": "隐世修所",
+      "term": "C包点",
+      "category": "map_terms"
+    },
+    {
+      "map": "隐世修所",
+      "term": "C车库",
+      "category": "map_terms"
+    },
+    {
+      "map": "隐世修所",
+      "term": "中路窗户",
+      "category": "map_terms"
+    },
+    {
+      "map": "深海明珠",
+      "term": "A艺术",
+      "category": "map_terms"
+    },
+    {
+      "map": "深海明珠",
+      "term": "B塔",
+      "category": "map_terms"
+    },
+    {
+      "map": "深海明珠",
+      "term": "中门",
+      "category": "map_terms"
+    },
+    {
+      "map": "深海明珠",
+      "term": "中连接",
+      "category": "map_terms"
+    },
+    {
+      "map": "裂变峡谷",
+      "term": "A跳",
+      "category": "map_terms"
+    },
+    {
+      "map": "裂变峡谷",
+      "term": "A绳",
+      "category": "map_terms"
+    },
+    {
+      "map": "裂变峡谷",
+      "term": "B街机",
+      "category": "map_terms"
+    },
+    {
+      "map": "裂变峡谷",
+      "term": "A碟",
+      "category": "map_terms"
+    },
+    {
+      "map": "裂变峡谷",
+      "term": "B餐厅",
+      "category": "map_terms"
+    },
+    {
+      "map": "莲华古城",
+      "term": "A树",
+      "category": "map_terms"
+    },
+    {
+      "map": "莲华古城",
+      "term": "A碎石",
+      "category": "map_terms"
+    },
+    {
+      "map": "莲华古城",
+      "term": "C土堆",
+      "category": "map_terms"
+    },
+    {
+      "map": "莲华古城",
+      "term": "C瀑布",
+      "category": "map_terms"
+    },
+    {
+      "map": "莲华古城",
+      "term": "旋转门",
+      "category": "map_terms"
+    },
+    {
+      "map": "日落之城",
+      "term": "A小道",
+      "category": "map_terms"
+    },
+    {
+      "map": "日落之城",
+      "term": "B长",
+      "category": "map_terms"
+    },
+    {
+      "map": "日落之城",
+      "term": "B市场",
+      "category": "map_terms"
+    },
+    {
+      "map": "日落之城",
+      "term": "中院",
+      "category": "map_terms"
+    },
+    {
+      "map": "微风岛屿",
+      "term": "A洞穴",
+      "category": "map_terms"
+    },
+    {
+      "map": "微风岛屿",
+      "term": "B隧道",
+      "category": "map_terms"
+    },
+    {
+      "map": "微风岛屿",
+      "term": "中巢",
+      "category": "map_terms"
+    },
+    {
+      "term": "rush",
+      "category": "tactics",
+      "chinese_name": "快攻/冲点",
+      "explanation": "全体成员快速冲向一个点位，以速度和人数优势在对方组织防守前下包或清点。"
+    },
+    {
+      "term": "default",
+      "category": "tactics",
+      "chinese_name": "默认/默认站位",
+      "explanation": "开局阶段分散站位，控制地图关键区域，获取信息，等待对方暴露破绽后再决定进攻方向。"
+    },
+    {
+      "term": "eco",
+      "category": "tactics",
+      "chinese_name": "经济局/ECO局",
+      "explanation": "由于资金不足，全队购买很少或没有道具和护甲，尽量存钱，通常只起手枪或半甲。"
+    },
+    {
+      "term": "force buy",
+      "category": "tactics",
+      "chinese_name": "强起/强起局",
+      "explanation": "在资金不足的情况下强行购买步枪、冲锋枪或部分道具，试图在劣势中拼下一局。"
+    },
+    {
+      "term": "save",
+      "category": "tactics",
+      "chinese_name": "保枪/存钱",
+      "explanation": "在回合胜算极低时，选择保留当前武器而不是冒险去争夺残局，为下一局积累经济。"
+    },
+    {
+      "term": "fake",
+      "category": "tactics",
+      "chinese_name": "假打/佯攻",
+      "explanation": "通过制造假象（如脚步声、道具、枪声）让对手误以为要进攻某个点，实际攻击另一个点。"
+    },
+    {
+      "term": "split",
+      "category": "tactics",
+      "chinese_name": "夹击/分推",
+      "explanation": "从两个或多个方向同时进攻一个点位，使防守方无法集中应对，形成交叉火力。"
+    },
+    {
+      "term": "execute",
+      "category": "tactics",
+      "chinese_name": "爆弹/爆弹战术",
+      "explanation": "利用烟雾、闪光、火焰等道具配合，系统性地清理点位，然后统一进点下包。"
+    },
+    {
+      "term": "retake",
+      "category": "tactics",
+      "chinese_name": "回防/反清",
+      "explanation": "在进攻方已下包后，防守方重新组织，利用道具和协同清点，试图拆包。"
+    },
+    {
+      "term": "lurk",
+      "category": "tactics",
+      "chinese_name": "断后/单摸",
+      "explanation": "一名队员脱离主力，在敌人后方或侧翼活动，截断回防、收集信息或制造人数优势。"
+    },
+    {
+      "term": "entry",
+      "category": "tactics",
+      "chinese_name": "突破/进点",
+      "explanation": "进攻时第一个冲入点内的队员，为队伍打开突破口，通常由决斗者担任。"
+    },
+    {
+      "term": "trade",
+      "category": "tactics",
+      "chinese_name": "补枪/人头交换",
+      "explanation": "当队友被打掉后，立即拉出击杀低血量或换弹的敌人，确保一换一，维持人数平衡。"
+    },
+    {
+      "term": "rotate",
+      "category": "tactics",
+      "chinese_name": "转点/轮转",
+      "explanation": "进攻方放弃当前目标点，快速转移到另一个点重新组织进攻；防守方则指从一点移动到另一点支援。"
+    },
+    {
+      "term": "flank",
+      "category": "tactics",
+      "chinese_name": "绕后/侧翼",
+      "explanation": "从地图边缘或敌人后方绕行，出其不意地攻击敌人背后，打破僵局。"
+    },
+    {
+      "term": "pinch",
+      "category": "tactics",
+      "chinese_name": "包夹/夹击",
+      "explanation": "多个方向同时向敌人施压，压缩其活动空间，形成夹击，使其无处可逃。"
+    },
+    {
+      "term": "pop flash",
+      "category": "tactics",
+      "chinese_name": "瞬爆闪/高闪",
+      "explanation": "通过投掷角度和时机，让闪光弹在敌人视野中立即爆炸，几乎无法躲避。"
+    },
+    {
+      "term": "dry peek",
+      "category": "tactics",
+      "chinese_name": "干拉/无道具拉枪",
+      "explanation": "不使用任何道具掩护，直接拉出身位对枪，高风险高回报。"
+    },
+    {
+      "term": "jiggle peek",
+      "category": "tactics",
+      "chinese_name": "小身位侦查/晃身",
+      "explanation": "快速小幅度左右移动，仅露出极小身位来获取信息或诱骗敌人开枪，不进行长时间对枪。"
+    },
+    {
+      "term": "wide peek",
+      "category": "tactics",
+      "chinese_name": "大拉/大身位",
+      "explanation": "以较大幅度拉出身位，利用拉枪优势与敌人对枪，通常用于优势对枪或强行突破。"
+    },
+    {
+      "term": "shoulder peek",
+      "category": "tactics",
+      "chinese_name": "骗枪/晃肩",
+      "explanation": "快速露出肩膀部分，诱使敌人开枪，暴露其位置，然后队友或自己再在对方换弹或空枪时出击。"
+    },
+    {
+      "term": "bait",
+      "category": "tactics",
+      "chinese_name": "卖队友/诱饵",
+      "explanation": "故意让队友暴露在危险中，吸引敌人火力，然后自己出来补枪；有时也指用队友当诱饵。"
+    },
+    {
+      "term": "anchor",
+      "category": "tactics",
+      "chinese_name": "守点/守点人",
+      "explanation": "防守方负责固守一个点位，不轻易离开，即使听到另一边交火，也要确保自己负责区域安全。"
+    },
+    {
+      "term": "utility dump",
+      "category": "tactics",
+      "chinese_name": "道具倾泻/灌道具",
+      "explanation": "在短时间内向一个区域集中投掷大量烟雾、闪光、火焰等道具，压制或清理敌人。"
+    },
+    {
+      "term": "post-plant",
+      "category": "tactics",
+      "chinese_name": "残局/下包后",
+      "explanation": "进攻方下包后的阶段，通常需要利用人数和道具阻止回防，保住炸弹直至爆炸。"
+    },
+    {
+      "term": "lineups",
+      "category": "tactics",
+      "chinese_name": "道具点位/固定点位",
+      "explanation": "预先练习好的道具投掷位置，能精确地将烟雾、火、闪光投到关键位置，提高执行效率。"
+    },
+    {
+      "term": "prefire",
+      "category": "tactics",
+      "chinese_name": "提前枪/预瞄开枪",
+      "explanation": "在拉出掩体前，提前瞄准敌人可能出现的常规位置并开枪，利用预判击杀敌人。"
+    },
+    {
+      "term": "wallbang",
+      "category": "tactics",
+      "chinese_name": "穿墙/穿点",
+      "explanation": "利用武器穿透力，对可穿透的掩体或墙壁射击，打击隐藏在后方的敌人。"
+    },
+    {
+      "term": "smoke execute",
+      "category": "tactics",
+      "chinese_name": "烟雾执行/封烟进点",
+      "explanation": "以烟雾弹为核心的执行战术，封住防守方关键枪位，开辟安全进点路线。"
+    },
+    {
+      "term": "molly execute",
+      "category": "tactics",
+      "chinese_name": "火执行/用火清点",
+      "explanation": "利用燃烧弹清理躲在角落或死角里的敌人，逼迫其走出掩体或造成伤害。"
+    },
+    {
+      "term": "flash execute",
+      "category": "tactics",
+      "chinese_name": "闪光执行/闪光进点",
+      "explanation": "以闪光弹先行的执行战术，在敌人被致盲时迅速拉出清点。"
+    },
+    {
+      "term": "contact play",
+      "category": "tactics",
+      "chinese_name": "静步接触/静步摸点",
+      "explanation": "全队静步移动，不依赖道具，慢慢摸到点位近点，在接触到敌人时突然交火，打对方措手不及。"
+    },
+    {
+      "term": "slow push",
+      "category": "tactics",
+      "chinese_name": "慢推/慢打",
+      "explanation": "进攻节奏放慢，步步为营，逐步清理地图控制权，等待对方犯错或者道具冷却。"
+    },
+    {
+      "term": "fast push",
+      "category": "tactics",
+      "chinese_name": "快推/快打",
+      "explanation": "快速推进，用速度优势压制对手，常与rush结合，但更具组织性。"
+    },
+    {
+      "term": "eco rush",
+      "category": "tactics",
+      "chinese_name": "半甲冲锋/纯E rush",
+      "explanation": "经济局时全队购买半甲或轻甲，集体冲向一个点，试图用数量优势换掉带枪的敌人，缴获武器。"
+    },
+    {
+      "term": "hero play",
+      "category": "tactics",
+      "chinese_name": "英雄枪/英雄AK",
+      "explanation": "在经济局中，一名队员单独购买步枪或大狙，其余队友保枪，寄希望于这名队员个人能力发挥。"
+    },
+    {
+      "term": "map control",
+      "category": "tactics",
+      "chinese_name": "地图控制/控图",
+      "explanation": "通过站位和道具，确保己方对地图关键区域的控制权，从而获得信息、限制对手活动。"
+    },
+    {
+      "term": "space taking",
+      "category": "tactics",
+      "chinese_name": "抢点/拿地图控制",
+      "explanation": "主动向前推进，占据有利位置，压缩对手空间，为后续战术动作创造条件。"
+    },
+    {
+      "term": "timing",
+      "category": "tactics",
+      "chinese_name": "时机/抓timing",
+      "explanation": "利用敌人换弹、转身、道具空档等瞬间进行攻击，往往能无伤或低损击杀。"
+    },
+    {
+      "term": "crossfire",
+      "category": "tactics",
+      "chinese_name": "交叉火力/交叉枪线",
+      "explanation": "两名或以上队员从不同角度架枪，使得敌人无法同时应对多个方向，提高击杀效率。"
+    },
+    {
+      "term": "double peek",
+      "category": "tactics",
+      "chinese_name": "双拉/双人拉枪",
+      "explanation": "两名队员同时拉出掩体，一起对同一目标或区域开枪，形成交叉火力，降低被单人反杀概率。"
+    },
+    {
+      "term": "jump peek",
+      "category": "tactics",
+      "chinese_name": "跳拉/跳侦查",
+      "explanation": "跳起拉出身位获取信息，利用跳跃不规则移动加大敌人瞄准难度，同时观察敌人位置。"
+    },
+    {
+      "term": "boost",
+      "category": "tactics",
+      "chinese_name": "叠罗汉/人梯",
+      "explanation": "一名队员蹲下，另一名站在其头上，到达平时无法到达的高点，获得出其不意的枪位。"
+    },
+    {
+      "term": "default plant",
+      "category": "tactics",
+      "chinese_name": "默认下包/常规下包",
+      "explanation": "在点位常规安全位置下包，通常是能被多个角度防守的包点，适合残局。"
+    },
+    {
+      "term": "open plant",
+      "category": "tactics",
+      "chinese_name": "开阔下包/出点位",
+      "explanation": "故意将包下在空旷或容易被拆的位置，诱使防守方暴露，便于己方在远处架枪击杀。"
+    },
+    {
+      "term": "ninja defuse",
+      "category": "tactics",
+      "chinese_name": "偷拆包/拆包",
+      "explanation": "在敌人未察觉的情况下，悄悄靠近炸弹并拆包，通常利用烟雾或静步。"
+    },
+    {
+      "term": "fake defuse",
+      "category": "tactics",
+      "chinese_name": "假拆包",
+      "explanation": "假装拆除炸弹，发出拆包声，引诱敌人拉出，然后取消拆包将其击杀。"
+    },
+    {
+      "term": "half-buy",
+      "category": "tactics",
+      "chinese_name": "半起/半起局",
+      "explanation": "购买部分装备和道具，但不购买最贵的武器，平衡经济与战斗力，为下一局全起做准备。"
+    },
+    {
+      "term": "full buy",
+      "category": "tactics",
+      "chinese_name": "全起/全起局",
+      "explanation": "全队购买最完整的装备：步枪、全甲、全道具，实力最强的回合。"
+    },
+    {
+      "term": "light buy",
+      "category": "tactics",
+      "chinese_name": "轻起/小甲配枪",
+      "explanation": "只购买小甲和便宜武器如冲锋枪、手枪，配合少量道具，保持一定战斗力同时存钱。"
+    },
+    {
+      "term": "pistol round",
+      "category": "tactics",
+      "chinese_name": "手枪局",
+      "explanation": "每半场的第一个回合，双方只能使用手枪和有限道具，通常决定早期经济走向。"
+    },
+    {
+      "term": "anti-eco",
+      "category": "tactics",
+      "chinese_name": "反经济局/打对手ECO",
+      "explanation": "当对手处于经济局时，己方采取稳健打法，避免被rush或翻盘，利用长枪优势慢慢消耗。"
+    },
+    {
+      "term": "force save",
+      "category": "tactics",
+      "chinese_name": "强存/被迫存钱",
+      "explanation": "在输掉回合后金钱不足以强起，又不想全E，只能存钱但留下少量装备，期待下一局。"
+    },
+    {
+      "term": "operator",
+      "category": "tactics",
+      "chinese_name": "大狙/狙击手",
+      "explanation": "使用狙击枪的玩家，负责远距离架点和秒杀，通常需要队友提供掩护和道具。"
+    },
+    {
+      "term": "rifle",
+      "category": "tactics",
+      "chinese_name": "步枪/步枪手",
+      "explanation": "使用步枪的主力输出，兼顾中近距离，是团队枪械核心。"
+    },
+    {
+      "term": "sentinel",
+      "category": "tactics",
+      "chinese_name": "守卫/哨位",
+      "explanation": "英雄角色定位，擅长防守和封锁区域，如布置陷阱、围墙，提供侧翼保护。"
+    },
+    {
+      "term": "duelist",
+      "category": "tactics",
+      "chinese_name": "决斗者/突破位",
+      "explanation": "英雄角色定位，擅长进点制造击杀，为团队打开空间，通常第一个进点。"
+    },
+    {
+      "term": "initiator",
+      "category": "tactics",
+      "chinese_name": "先锋/信息位",
+      "explanation": "英雄角色定位，擅长获取信息和为团队创造进攻机会，提供闪光、侦查等。"
+    },
+    {
+      "term": "controller",
+      "category": "tactics",
+      "chinese_name": "控制者/烟位",
+      "explanation": "英雄角色定位，擅长使用烟雾分隔战场，屏蔽视线，为团队提供掩护。"
+    },
+    {
+      "term": "ult usage",
+      "category": "tactics",
+      "chinese_name": "大招使用/开大",
+      "explanation": "利用终极技能获取回合优势，例如清点、回防、守住关键区域。"
+    },
+    {
+      "term": "ult combo",
+      "category": "tactics",
+      "chinese_name": "大招配合/连大",
+      "explanation": "多个队员的终极技能组合使用，形成强大的战术效果，比如侦察加大范围伤害。"
+    },
+    {
+      "term": "snowball",
+      "category": "tactics",
+      "chinese_name": "滚雪球/经济滚起",
+      "explanation": "连续赢得回合积累经济优势，同时压制对手经济，使对手长期处于ECO或半起状态。"
+    },
+    {
+      "term": "thrifty",
+      "category": "tactics",
+      "chinese_name": "翻盘/省钱局翻盘",
+      "explanation": "在经济和装备劣势的情况下赢得回合，通常指用便宜枪械战胜全装对手。"
+    },
+    {
+      "term": "clutch",
+      "category": "tactics",
+      "chinese_name": "残局/残局处理",
+      "explanation": "在人数劣势下赢下回合，考验个人能力、意识和决策。"
+    },
+    {
+      "term": "site hold",
+      "category": "tactics",
+      "chinese_name": "点内防守/守点阵型",
+      "explanation": "防守方在点内布的站位和枪线，确保交叉火力和反道具能力。"
+    },
+    {
+      "term": "retake setup",
+      "category": "tactics",
+      "chinese_name": "回防架枪/回防阵型",
+      "explanation": "决定回防后，队员各自占据有利位置，形成互相掩护的阵型，然后逐步清点。"
+    },
+    {
+      "term": "default lurk",
+      "category": "tactics",
+      "chinese_name": "默认断后/默认控图",
+      "explanation": "在默认阶段派出专人在侧路断后，获取信息并防止被绕后，寻找机会。"
+    },
+    {
+      "term": "aggro",
+      "category": "tactics",
+      "chinese_name": "激进/侵略性打法",
+      "explanation": "防守时主动前压或进攻时强行破点，采取高风险高回报的战术风格。"
+    },
+    {
+      "term": "passive",
+      "category": "tactics",
+      "chinese_name": "被动/防守型",
+      "explanation": "倾向于保守架点，等待敌人进攻，利用道具和枪线优势打反击。"
+    },
+    {
+      "term": "contact bomb",
+      "category": "tactics",
+      "chinese_name": "静步下包/接触下包",
+      "explanation": "在静步接触后，于敌人未察觉时下包，通常在对方回防空隙或清点失败时进行。"
+    },
+    {
+      "term": "hit site",
+      "category": "tactics",
+      "chinese_name": "进攻点/打点",
+      "explanation": "明确决定进攻某个点位，全队集中力量和道具攻击该点。"
+    },
+    {
+      "term": "stack site",
+      "category": "tactics",
+      "chinese_name": "重防/站点堆人",
+      "explanation": "防守方将多数甚至全部兵力集中在一个点位，赌对方打该点，放弃另一个点。"
+    },
+    {
+      "term": "play for picks",
+      "category": "tactics",
+      "chinese_name": "尝试抓人/打人数优势",
+      "explanation": "在默认阶段通过架枪或小配合，试图先击杀一名敌人，取得人数优势再决定进攻。"
+    },
+    {
+      "term": "play time",
+      "category": "tactics",
+      "chinese_name": "拖延时间/拖时间",
+      "explanation": "防守方利用道具和站位，尽量拖延进攻方进点或下包时间，让炸弹倒计时对己方有利。"
+    },
+    {
+      "term": "play numbers",
+      "category": "tactics",
+      "chinese_name": "保人数优势/打人数",
+      "explanation": "在己方人数占优时，避免不必要对枪，保持人数优势，以多打少确保回合胜利。"
+    },
+    {
+      "term": "bait and switch",
+      "category": "tactics",
+      "chinese_name": "诱饵切换/卖后换位",
+      "explanation": "一名队员故意暴露吸引注意，当敌人开枪暴露位置后，另一名队友从不同角度拉出将其击杀。"
+    },
+    {
+      "term": "off angle",
+      "category": "tactics",
+      "chinese_name": "非预瞄位/非常规枪位",
+      "explanation": "站在敌人预瞄之外的位置，通常是角落或高台边缘，出其不意地开枪。"
+    },
+    {
+      "term": "swing",
+      "category": "tactics",
+      "chinese_name": "摆射/拉枪",
+      "explanation": "从掩体后拉出，利用移动和急停快速射击，短时间暴露自己。"
+    },
+    {
+      "term": "counter-strafe",
+      "category": "tactics",
+      "chinese_name": "急停/反向移动",
+      "explanation": "在移动中按下相反方向键使角色瞬间静止，从而精准射击，是拉枪核心技巧。"
+    },
+    {
+      "term": "crouch spray",
+      "category": "tactics",
+      "chinese_name": "蹲扫/蹲下压枪",
+      "explanation": "在对枪时突然下蹲，改变爆头线同时压枪扫射，但会降低机动性。"
+    },
+    {
+      "term": "info play",
+      "category": "tactics",
+      "chinese_name": "信息获取/拿信息",
+      "explanation": "利用道具或身位侦查，获取敌人位置和动向，然后传递给团队。"
+    },
+    {
+      "term": "sneaky play",
+      "category": "tactics",
+      "chinese_name": "偷人/阴人",
+      "explanation": "躲在非常规位置，等待敌人不注意到时偷袭，常配合消音或静步。"
+    },
+    {
+      "term": "counter strafe",
+      "category": "operations"
+    },
+    {
+      "term": "bunny hop",
+      "category": "operations"
+    },
+    {
+      "term": "one tap",
+      "category": "operations"
+    },
+    {
+      "term": "flick",
+      "category": "operations"
+    },
+    {
+      "term": "lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "satchel jump",
+      "category": "abilities"
+    },
+    {
+      "term": "strafe",
+      "category": "operations"
+    },
+    {
+      "term": "narrow peek",
+      "category": "operations"
+    },
+    {
+      "term": "dead zone",
+      "category": "operations"
+    },
+    {
+      "term": "tap fire",
+      "category": "operations"
+    },
+    {
+      "term": "burst fire",
+      "category": "operations"
+    },
+    {
+      "term": "spray transfer",
+      "category": "operations"
+    },
+    {
+      "term": "recoil control",
+      "category": "operations"
+    },
+    {
+      "term": "crosshair placement",
+      "category": "operations"
+    },
+    {
+      "term": "preaim",
+      "category": "operations"
+    },
+    {
+      "term": "tracking",
+      "category": "operations"
+    },
+    {
+      "term": "flick shot",
+      "category": "operations"
+    },
+    {
+      "term": "run and gun",
+      "category": "operations"
+    },
+    {
+      "term": "crouch peek",
+      "category": "operations"
+    },
+    {
+      "term": "silent drop",
+      "category": "operations"
+    },
+    {
+      "term": "air strafe",
+      "category": "operations"
+    },
+    {
+      "term": "edge bug",
+      "category": "operations"
+    },
+    {
+      "term": "slide jump",
+      "category": "operations"
+    },
+    {
+      "term": "headshot angle",
+      "category": "operations"
+    },
+    {
+      "term": "post plant",
+      "category": "abilities"
+    },
+    {
+      "term": "molly lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "shock dart lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "recon lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "lurk smoke",
+      "category": "abilities"
+    },
+    {
+      "term": "one way smoke",
+      "category": "abilities"
+    },
+    {
+      "term": "flash through smoke",
+      "category": "abilities"
+    },
+    {
+      "term": "jett dash",
+      "category": "abilities"
+    },
+    {
+      "term": "raze blast pack",
+      "category": "abilities"
+    },
+    {
+      "term": "cypher tripwire setup",
+      "category": "abilities"
+    },
+    {
+      "term": "killjoy turret angle",
+      "category": "abilities"
+    },
+    {
+      "term": "sage wall boost",
+      "category": "abilities"
+    },
+    {
+      "term": "omen teleport trick",
+      "category": "abilities"
+    },
+    {
+      "term": "viper pit",
+      "category": "abilities"
+    },
+    {
+      "term": "viper wall lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "brimstone molly lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "sova drone dart",
+      "category": "abilities"
+    },
+    {
+      "term": "fade eye",
+      "category": "abilities"
+    },
+    {
+      "term": "yoru fakeout",
+      "category": "abilities"
+    },
+    {
+      "term": "yoru gatecrash",
+      "category": "abilities"
+    },
+    {
+      "term": "chamber headhunter",
+      "category": "abilities"
+    },
+    {
+      "term": "chamber rendezvous",
+      "category": "abilities"
+    },
+    {
+      "term": "neon slide",
+      "category": "abilities"
+    },
+    {
+      "term": "neon high gear",
+      "category": "abilities"
+    },
+    {
+      "term": "astra star",
+      "category": "abilities"
+    },
+    {
+      "term": "astra smoke",
+      "category": "abilities"
+    },
+    {
+      "term": "kayo flash",
+      "category": "abilities"
+    },
+    {
+      "term": "kayo molly",
+      "category": "abilities"
+    },
+    {
+      "term": "skye flash",
+      "category": "abilities"
+    },
+    {
+      "term": "skye dog",
+      "category": "abilities"
+    },
+    {
+      "term": "breach aftershock",
+      "category": "abilities"
+    },
+    {
+      "term": "breach fault line",
+      "category": "abilities"
+    },
+    {
+      "term": "harbor cascade",
+      "category": "abilities"
+    },
+    {
+      "term": "harbor cove",
+      "category": "abilities"
+    },
+    {
+      "term": "deadlock barrier",
+      "category": "abilities"
+    },
+    {
+      "term": "deadlock sonic sensor",
+      "category": "abilities"
+    },
+    {
+      "term": "gekko wingman plant",
+      "category": "abilities"
+    },
+    {
+      "term": "gekko dizzy",
+      "category": "abilities"
+    },
+    {
+      "term": "iso double tap",
+      "category": "abilities"
+    },
+    {
+      "term": "iso undercut",
+      "category": "abilities"
+    },
+    {
+      "term": "clove meddle",
+      "category": "abilities"
+    },
+    {
+      "term": "clove pick me up",
+      "category": "abilities"
+    },
+    {
+      "term": "vyse razorvine",
+      "category": "abilities"
+    },
+    {
+      "term": "vyse arc rose",
+      "category": "abilities"
+    },
+    {
+      "term": "tejo special delivery",
+      "category": "abilities"
+    },
+    {
+      "term": "tejo guided salvo",
+      "category": "abilities"
+    },
+    {
+      "term": "waylay refract",
+      "category": "abilities"
+    },
+    {
+      "term": "waylay light speed",
+      "category": "abilities"
+    },
+    {
+      "term": "agent specific lineups",
+      "category": "abilities"
+    },
+    {
+      "term": "post plant molly",
+      "category": "abilities"
+    },
+    {
+      "term": "spike defuse fake",
+      "category": "operations"
+    },
+    {
+      "term": "crouch jump",
+      "category": "operations"
+    },
+    {
+      "term": "jump throw",
+      "category": "abilities"
+    },
+    {
+      "term": "run boost",
+      "category": "abilities"
+    },
+    {
+      "term": "double satchel",
+      "category": "abilities"
+    },
+    {
+      "term": "super dash",
+      "category": "abilities"
+    },
+    {
+      "term": "curveball",
+      "category": "abilities"
+    },
+    {
+      "term": "paranoia",
+      "category": "abilities"
+    },
+    {
+      "term": "from the shadows",
+      "category": "abilities"
+    },
+    {
+      "term": "showstopper",
+      "category": "abilities"
+    },
+    {
+      "term": "boom bot",
+      "category": "abilities"
+    },
+    {
+      "term": "paint shells",
+      "category": "abilities"
+    },
+    {
+      "term": "updraft",
+      "category": "abilities"
+    },
+    {
+      "term": "tailwind",
+      "category": "abilities"
+    },
+    {
+      "term": "blade storm",
+      "category": "abilities"
+    },
+    {
+      "term": "shock bolt",
+      "category": "abilities"
+    },
+    {
+      "term": "hunter's fury",
+      "category": "abilities"
+    },
+    {
+      "term": "orbital strike",
+      "category": "abilities"
+    },
+    {
+      "term": "lockdown",
+      "category": "abilities"
+    },
+    {
+      "term": "annihilation",
+      "category": "abilities"
+    },
+    {
+      "term": "emp",
+      "category": "abilities"
+    },
+    {
+      "term": "null/cmd",
+      "category": "abilities"
+    },
+    {
+      "term": "cosmic divide",
+      "category": "abilities"
+    },
+    {
+      "term": "gravity well",
+      "category": "abilities"
+    },
+    {
+      "term": "nova pulse",
+      "category": "abilities"
+    },
+    {
+      "term": "concuss",
+      "category": "abilities"
+    },
+    {
+      "term": "trailblazer",
+      "category": "abilities"
+    },
+    {
+      "term": "guiding light",
+      "category": "abilities"
+    },
+    {
+      "term": "seeker",
+      "category": "abilities"
+    },
+    {
+      "term": "prowler",
+      "category": "abilities"
+    },
+    {
+      "term": "haunt",
+      "category": "abilities"
+    },
+    {
+      "term": "nightfall",
+      "category": "abilities"
+    },
+    {
+      "term": "fake clone",
+      "category": "abilities"
+    },
+    {
+      "term": "dimensional drift",
+      "category": "abilities"
+    },
+    {
+      "term": "trademark",
+      "category": "abilities"
+    },
+    {
+      "term": "tour de force",
+      "category": "abilities"
+    },
+    {
+      "term": "overdrive",
+      "category": "abilities"
+    },
+    {
+      "term": "relay bolt",
+      "category": "abilities"
+    },
+    {
+      "term": "barrier orb",
+      "category": "abilities"
+    },
+    {
+      "term": "slow orb",
+      "category": "abilities"
+    },
+    {
+      "term": "resurrection",
+      "category": "abilities"
+    },
+    {
+      "term": "dark cover",
+      "category": "abilities"
+    },
+    {
+      "term": "shrouded step",
+      "category": "abilities"
+    },
+    {
+      "term": "snake bite",
+      "category": "abilities"
+    },
+    {
+      "term": "toxic screen",
+      "category": "abilities"
+    },
+    {
+      "term": "poison cloud",
+      "category": "abilities"
+    },
+    {
+      "term": "vipers pit",
+      "category": "abilities"
+    },
+    {
+      "term": "incendiary",
+      "category": "abilities"
+    },
+    {
+      "term": "stim beacon",
+      "category": "abilities"
+    },
+    {
+      "term": "sky smoke",
+      "category": "abilities"
+    },
+    {
+      "term": "spycam",
+      "category": "abilities"
+    },
+    {
+      "term": "trapwire",
+      "category": "abilities"
+    },
+    {
+      "term": "cyber cage",
+      "category": "abilities"
+    },
+    {
+      "term": "neural theft",
+      "category": "abilities"
+    },
+    {
+      "term": "alarmbot",
+      "category": "abilities"
+    },
+    {
+      "term": "turret",
+      "category": "abilities"
+    },
+    {
+      "term": "nanoswarm",
+      "category": "abilities"
+    },
+    {
+      "term": "flash/drive",
+      "category": "abilities"
+    },
+    {
+      "term": "zero/point",
+      "category": "abilities"
+    },
+    {
+      "term": "frag/ment",
+      "category": "abilities"
+    },
+    {
+      "term": "high tide",
+      "category": "abilities"
+    },
+    {
+      "term": "cascade",
+      "category": "abilities"
+    },
+    {
+      "term": "cove",
+      "category": "abilities"
+    },
+    {
+      "term": "reckoning",
+      "category": "abilities"
+    },
+    {
+      "term": "gravnet",
+      "category": "abilities"
+    },
+    {
+      "term": "sonic sensor",
+      "category": "abilities"
+    },
+    {
+      "term": "barrier mesh",
+      "category": "abilities"
+    },
+    {
+      "term": "wingman",
+      "category": "abilities"
+    },
+    {
+      "term": "dizzy",
+      "category": "abilities"
+    },
+    {
+      "term": "mosh pit",
+      "category": "abilities"
+    },
+    {
+      "term": "thrash",
+      "category": "abilities"
+    },
+    {
+      "term": "double tap",
+      "category": "abilities"
+    },
+    {
+      "term": "undercut",
+      "category": "abilities"
+    },
+    {
+      "term": "kill contract",
+      "category": "abilities"
+    },
+    {
+      "term": "meddle",
+      "category": "abilities"
+    },
+    {
+      "term": "pick me up",
+      "category": "abilities"
+    },
+    {
+      "term": "not dead yet",
+      "category": "abilities"
+    },
+    {
+      "term": "razorvine",
+      "category": "abilities"
+    },
+    {
+      "term": "arc rose",
+      "category": "abilities"
+    },
+    {
+      "term": "shear",
+      "category": "abilities"
+    },
+    {
+      "term": "steel garden",
+      "category": "abilities"
+    },
+    {
+      "term": "special delivery",
+      "category": "abilities"
+    },
+    {
+      "term": "guided salvo",
+      "category": "abilities"
+    },
+    {
+      "term": "armageddon",
+      "category": "abilities"
+    },
+    {
+      "term": "refract",
+      "category": "abilities"
+    },
+    {
+      "term": "light speed",
+      "category": "abilities"
+    },
+    {
+      "term": "saturate",
+      "category": "abilities"
+    },
+    {
+      "term": "convergent paths",
+      "category": "abilities"
+    },
+    {
+      "term": "bunny hop strafe",
+      "category": "operations"
+    },
+    {
+      "term": "counter strafe tap",
+      "category": "operations"
+    },
+    {
+      "term": "a-d strafe",
+      "category": "operations"
+    },
+    {
+      "term": "wideswing",
+      "category": "operations"
+    },
+    {
+      "term": "ferrari peek",
+      "category": "operations"
+    },
+    {
+      "term": "crab walk",
+      "category": "operations"
+    },
+    {
+      "term": "drop shot",
+      "category": "operations"
+    },
+    {
+      "term": "jump shot",
+      "category": "operations"
+    },
+    {
+      "term": "no scope",
+      "category": "operations"
+    },
+    {
+      "term": "quick scope",
+      "category": "operations"
+    },
+    {
+      "term": "hard scope",
+      "category": "operations"
+    },
+    {
+      "term": "tapping heads",
+      "category": "operations"
+    },
+    {
+      "term": "spray down",
+      "category": "operations"
+    },
+    {
+      "term": "eco frag",
+      "category": "operations"
+    },
+    {
+      "term": "trade kill",
+      "category": "operations"
+    },
+    {
+      "term": "baiting",
+      "category": "operations"
+    },
+    {
+      "term": "lurking",
+      "category": "operations"
+    },
+    {
+      "term": "entry frag",
+      "category": "operations"
+    },
+    {
+      "term": "support play",
+      "category": "operations"
+    },
+    {
+      "term": "flashing for team",
+      "category": "abilities"
+    },
+    {
+      "term": "smoking for team",
+      "category": "abilities"
+    },
+    {
+      "term": "droning",
+      "category": "abilities"
+    },
+    {
+      "term": "info dart",
+      "category": "abilities"
+    },
+    {
+      "term": "recon bolt",
+      "category": "abilities"
+    },
+    {
+      "term": "owl drone",
+      "category": "abilities"
+    },
+    {
+      "term": "dogging",
+      "category": "abilities"
+    },
+    {
+      "term": "ult orbs",
+      "category": "operations"
+    },
+    {
+      "term": "planting spike",
+      "category": "operations"
+    },
+    {
+      "term": "defusing spike",
+      "category": "operations"
+    },
+    {
+      "term": "stick defuse",
+      "category": "operations"
+    },
+    {
+      "term": "half defuse",
+      "category": "operations"
+    },
+    {
+      "term": "tap defuse",
+      "category": "operations"
+    },
+    {
+      "term": "ronin defuse",
+      "category": "operations"
+    },
+    {
+      "term": "spam through smoke",
+      "category": "operations"
+    },
+    {
+      "term": "wallbang lineup",
+      "category": "operations"
+    },
+    {
+      "term": "sova double shock",
+      "category": "abilities"
+    },
+    {
+      "term": "raze nade lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "viper molly lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "brim molly lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "kj molly lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "phoenix molly lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "post plant lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "smoke lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "flash lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "teleport lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "satchel lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "boost lineup",
+      "category": "abilities"
+    },
+    {
+      "term": "head glitch",
+      "category": "operations"
+    },
+    {
+      "term": "pixel peek",
+      "category": "operations"
+    },
+    {
+      "term": "shoulder angle",
+      "category": "operations"
+    },
+    {
+      "term": "peeker's advantage",
+      "category": "operations"
+    },
+    {
+      "term": "lag compensation",
+      "category": "operations"
+    },
+    {
+      "term": "slide cancel",
+      "category": "operations"
+    },
+    {
+      "term": "bhop script",
+      "category": "operations"
+    },
+    {
+      "term": "strafe shooting",
+      "category": "operations"
+    },
+    {
+      "term": "counter strafe shooting",
+      "category": "operations"
+    },
+    {
+      "term": "dead zone shooting",
+      "category": "operations"
+    },
+    {
+      "term": "spray pattern",
+      "category": "operations"
+    },
+    {
+      "term": "recoil reset",
+      "category": "operations"
+    },
+    {
+      "term": "aim punch",
+      "category": "operations"
+    },
+    {
+      "term": "tagging",
+      "category": "operations"
+    },
+    {
+      "term": "slow effect",
+      "category": "operations"
+    },
+    {
+      "term": "concussed",
+      "category": "abilities"
+    },
+    {
+      "term": "flashed",
+      "category": "abilities"
+    },
+    {
+      "term": "stunned",
+      "category": "abilities"
+    },
+    {
+      "term": "decayed",
+      "category": "abilities"
+    },
+    {
+      "term": "vulnerable",
+      "category": "abilities"
+    },
+    {
+      "term": "suppressed",
+      "category": "abilities"
+    },
+    {
+      "term": "detained",
+      "category": "abilities"
+    },
+    {
+      "term": "tethered",
+      "category": "abilities"
+    },
+    {
+      "term": "marked",
+      "category": "abilities"
+    },
+    {
+      "term": "revealed",
+      "category": "abilities"
+    },
+    {
+      "term": "paranoia blind",
+      "category": "abilities"
+    },
+    {
+      "term": "flash turned",
+      "category": "operations"
+    },
+    {
+      "term": "dodge flash",
+      "category": "operations"
+    },
+    {
+      "term": "break trip",
+      "category": "operations"
+    },
+    {
+      "term": "destroy utility",
+      "category": "operations"
+    },
+    {
+      "term": "shoot dart",
+      "category": "operations"
+    },
+    {
+      "term": "shoot trap",
+      "category": "operations"
+    },
+    {
+      "term": "shoot turret",
+      "category": "operations"
+    },
+    {
+      "term": "ability combo",
+      "category": "abilities"
+    },
+    {
+      "term": "pop flash through smoke",
+      "category": "abilities"
+    },
+    {
+      "term": "flash and dash",
+      "category": "abilities"
+    },
+    {
+      "term": "dash and flash",
+      "category": "abilities"
+    },
+    {
+      "term": "satchel peeking",
+      "category": "abilities"
+    },
+    {
+      "term": "jett updraft peek",
+      "category": "abilities"
+    },
+    {
+      "term": "raze double satchel peek",
+      "category": "abilities"
+    },
+    {
+      "term": "neon slide peek",
+      "category": "abilities"
+    },
+    {
+      "term": "yoru gatecrash peek",
+      "category": "abilities"
+    },
+    {
+      "term": "chamber teleport peek",
+      "category": "abilities"
+    },
+    {
+      "term": "omen tp peek",
+      "category": "abilities"
+    },
+    {
+      "term": "astra recall",
+      "category": "abilities"
+    },
+    {
+      "term": "fade seize",
+      "category": "abilities"
+    },
+    {
+      "term": "kayo knife",
+      "category": "abilities"
+    },
+    {
+      "term": "sova drone",
+      "category": "abilities"
+    },
+    {
+      "term": "skye heal",
+      "category": "abilities"
+    },
+    {
+      "term": "sage heal",
+      "category": "abilities"
+    },
+    {
+      "term": "reyna dismiss",
+      "category": "abilities"
+    },
+    {
+      "term": "reyna devour",
+      "category": "abilities"
+    },
+    {
+      "term": "reyna empress",
+      "category": "abilities"
+    },
+    {
+      "term": "phoenix run it back",
+      "category": "abilities"
+    },
+    {
+      "term": "phoenix hot hands",
+      "category": "abilities"
+    },
+    {
+      "term": "phoenix blaze",
+      "category": "abilities"
+    },
+    {
+      "term": "jett cloudburst",
+      "category": "abilities"
+    },
+    {
+      "term": "raze showstopper",
+      "category": "abilities"
+    },
+    {
+      "term": "raze boom bot",
+      "category": "abilities"
+    },
+    {
+      "term": "raze paint shells",
+      "category": "abilities"
+    },
+    {
+      "term": "breach rolling thunder",
+      "category": "abilities"
+    },
+    {
+      "term": "breach flashpoint",
+      "category": "abilities"
+    },
+    {
+      "term": "sova recon bolt",
+      "category": "abilities"
+    },
+    {
+      "term": "sova owl drone",
+      "category": "abilities"
+    },
+    {
+      "term": "sova shock bolt",
+      "category": "abilities"
+    },
+    {
+      "term": "sova hunter's fury",
+      "category": "abilities"
+    },
+    {
+      "term": "cypher spycam",
+      "category": "abilities"
+    },
+    {
+      "term": "cypher trapwire",
+      "category": "abilities"
+    },
+    {
+      "term": "cypher cyber cage",
+      "category": "abilities"
+    },
+    {
+      "term": "cypher neural theft",
+      "category": "abilities"
+    },
+    {
+      "term": "killjoy alarmbot",
+      "category": "abilities"
+    },
+    {
+      "term": "killjoy turret",
+      "category": "abilities"
+    },
+    {
+      "term": "killjoy nanoswarm",
+      "category": "abilities"
+    },
+    {
+      "term": "killjoy lockdown",
+      "category": "abilities"
+    },
+    {
+      "term": "viper snake bite",
+      "category": "abilities"
+    },
+    {
+      "term": "viper poison cloud",
+      "category": "abilities"
+    },
+    {
+      "term": "viper toxic screen",
+      "category": "abilities"
+    },
+    {
+      "term": "viper viper's pit",
+      "category": "abilities"
+    },
+    {
+      "term": "omen paranoia",
+      "category": "abilities"
+    },
+    {
+      "term": "omen dark cover",
+      "category": "abilities"
+    },
+    {
+      "term": "omen shrouded step",
+      "category": "abilities"
+    },
+    {
+      "term": "omen from the shadows",
+      "category": "abilities"
+    },
+    {
+      "term": "brimstone incendiary",
+      "category": "abilities"
+    },
+    {
+      "term": "brimstone stim beacon",
+      "category": "abilities"
+    },
+    {
+      "term": "brimstone sky smoke",
+      "category": "abilities"
+    },
+    {
+      "term": "brimstone orbital strike",
+      "category": "abilities"
+    },
+    {
+      "term": "sage barrier orb",
+      "category": "abilities"
+    },
+    {
+      "term": "sage slow orb",
+      "category": "abilities"
+    },
+    {
+      "term": "sage healing orb",
+      "category": "abilities"
+    },
+    {
+      "term": "sage resurrection",
+      "category": "abilities"
+    },
+    {
+      "term": "phoenix curveball",
+      "category": "abilities"
+    },
+    {
+      "term": "jett updraft",
+      "category": "abilities"
+    },
+    {
+      "term": "jett tailwind",
+      "category": "abilities"
+    },
+    {
+      "term": "jett blade storm",
+      "category": "abilities"
+    },
+    {
+      "term": "reyna leer",
+      "category": "abilities"
+    },
+    {
+      "term": "yoru blindside",
+      "category": "abilities"
+    },
+    {
+      "term": "yoru dimensional drift",
+      "category": "abilities"
+    },
+    {
+      "term": "astra gravity well",
+      "category": "abilities"
+    },
+    {
+      "term": "astra nova pulse",
+      "category": "abilities"
+    },
+    {
+      "term": "astra nebula",
+      "category": "abilities"
+    },
+    {
+      "term": "astra astral form",
+      "category": "abilities"
+    },
+    {
+      "term": "astra cosmic divide",
+      "category": "abilities"
+    },
+    {
+      "term": "kayo flash/drive",
+      "category": "abilities"
+    },
+    {
+      "term": "kayo zero/point",
+      "category": "abilities"
+    },
+    {
+      "term": "kayo frag/ment",
+      "category": "abilities"
+    },
+    {
+      "term": "kayo null/cmd",
+      "category": "abilities"
+    },
+    {
+      "term": "skye guiding light",
+      "category": "abilities"
+    },
+    {
+      "term": "skye trailblazer",
+      "category": "abilities"
+    },
+    {
+      "term": "skye regeneration",
+      "category": "abilities"
+    },
+    {
+      "term": "skye seekers",
+      "category": "abilities"
+    },
+    {
+      "term": "chamber trademark",
+      "category": "abilities"
+    },
+    {
+      "term": "chamber tour de force",
+      "category": "abilities"
+    },
+    {
+      "term": "neon relay bolt",
+      "category": "abilities"
+    },
+    {
+      "term": "neon fast lane",
+      "category": "abilities"
+    },
+    {
+      "term": "neon overdrive",
+      "category": "abilities"
+    },
+    {
+      "term": "fade haunt",
+      "category": "abilities"
+    },
+    {
+      "term": "fade prowler",
+      "category": "abilities"
+    },
+    {
+      "term": "fade nightfall",
+      "category": "abilities"
+    },
+    {
+      "term": "harbor high tide",
+      "category": "abilities"
+    },
+    {
+      "term": "harbor reckoning",
+      "category": "abilities"
+    },
+    {
+      "term": "deadlock gravnet",
+      "category": "abilities"
+    },
+    {
+      "term": "deadlock barrier mesh",
+      "category": "abilities"
+    },
+    {
+      "term": "deadlock annihilation",
+      "category": "abilities"
+    },
+    {
+      "term": "gekko wingman",
+      "category": "abilities"
+    },
+    {
+      "term": "gekko mosh pit",
+      "category": "abilities"
+    },
+    {
+      "term": "gekko thrash",
+      "category": "abilities"
+    },
+    {
+      "term": "iso contingency",
+      "category": "abilities"
+    },
+    {
+      "term": "iso kill contract",
+      "category": "abilities"
+    },
+    {
+      "term": "clove ruse",
+      "category": "abilities"
+    },
+    {
+      "term": "clove not dead yet",
+      "category": "abilities"
+    },
+    {
+      "term": "vyse shear",
+      "category": "abilities"
+    },
+    {
+      "term": "vyse steel garden",
+      "category": "abilities"
+    },
+    {
+      "term": "tejo stealth drone",
+      "category": "abilities"
+    },
+    {
+      "term": "tejo armageddon",
+      "category": "abilities"
+    },
+    {
+      "term": "waylay saturate",
+      "category": "abilities"
+    },
+    {
+      "term": "waylay convergent paths",
+      "category": "abilities"
+    },
+    {
+      "term": "残血",
+      "meaning": "无畏契约通讯用语: 残血",
+      "category": "comms"
+    },
+    {
+      "term": "大残",
+      "meaning": "无畏契约通讯用语: 大残",
+      "category": "comms"
+    },
+    {
+      "term": "一枪",
+      "meaning": "无畏契约通讯用语: 一枪",
+      "category": "comms"
+    },
+    {
+      "term": "转点",
+      "meaning": "无畏契约通讯用语: 转点",
+      "category": "comms"
+    },
+    {
+      "term": "回防",
+      "meaning": "无畏契约通讯用语: 回防",
+      "category": "comms"
+    },
+    {
+      "term": "前压",
+      "meaning": "无畏契约通讯用语: 前压",
+      "category": "comms"
+    },
+    {
+      "term": "架枪",
+      "meaning": "无畏契约通讯用语: 架枪",
+      "category": "comms"
+    },
+    {
+      "term": "拉枪线",
+      "meaning": "无畏契约通讯用语: 拉枪线",
+      "category": "comms"
+    },
+    {
+      "term": "补枪",
+      "meaning": "无畏契约通讯用语: 补枪",
+      "category": "comms"
+    },
+    {
+      "term": "断后",
+      "meaning": "无畏契约通讯用语: 断后",
+      "category": "comms"
+    },
+    {
+      "term": "爆头线",
+      "meaning": "无畏契约通讯用语: 爆头线",
+      "category": "comms"
+    },
+    {
+      "term": "泼水",
+      "meaning": "无畏契约通讯用语: 泼水",
+      "category": "comms"
+    },
+    {
+      "term": "压枪",
+      "meaning": "无畏契约通讯用语: 压枪",
+      "category": "comms"
+    },
+    {
+      "term": "预瞄",
+      "meaning": "无畏契约通讯用语: 预瞄",
+      "category": "comms"
+    },
+    {
+      "term": "干拉",
+      "meaning": "无畏契约通讯用语: 干拉",
+      "category": "comms"
+    },
+    {
+      "term": "双拉",
+      "meaning": "无畏契约通讯用语: 双拉",
+      "category": "comms"
+    },
+    {
+      "term": "双架",
+      "meaning": "无畏契约通讯用语: 双架",
+      "category": "comms"
+    },
+    {
+      "term": "三架",
+      "meaning": "无畏契约通讯用语: 三架",
+      "category": "comms"
+    },
+    {
+      "term": "小身位",
+      "meaning": "无畏契约通讯用语: 小身位",
+      "category": "comms"
+    },
+    {
+      "term": "大身位",
+      "meaning": "无畏契约通讯用语: 大身位",
+      "category": "comms"
+    },
+    {
+      "term": "晃身",
+      "meaning": "无畏契约通讯用语: 晃身",
+      "category": "comms"
+    },
+    {
+      "term": "跳拉",
+      "meaning": "无畏契约通讯用语: 跳拉",
+      "category": "comms"
+    },
+    {
+      "term": "跳打",
+      "meaning": "无畏契约通讯用语: 跳打",
+      "category": "comms"
+    },
+    {
+      "term": "蹲扫",
+      "meaning": "无畏契约通讯用语: 蹲扫",
+      "category": "comms"
+    },
+    {
+      "term": "扫射转移",
+      "meaning": "无畏契约通讯用语: 扫射转移",
+      "category": "comms"
+    },
+    {
+      "term": "提前枪",
+      "meaning": "无畏契约通讯用语: 提前枪",
+      "category": "comms"
+    },
+    {
+      "term": "架默认",
+      "meaning": "无畏契约通讯用语: 架默认",
+      "category": "comms"
+    },
+    {
+      "term": "架过点",
+      "meaning": "无畏契约通讯用语: 架过点",
+      "category": "comms"
+    },
+    {
+      "term": "架缝",
+      "meaning": "无畏契约通讯用语: 架缝",
+      "category": "comms"
+    },
+    {
+      "term": "丢道具",
+      "meaning": "无畏契约通讯用语: 丢道具",
+      "category": "comms"
+    },
+    {
+      "term": "清点",
+      "meaning": "无畏契约通讯用语: 清点",
+      "category": "comms"
+    },
+    {
+      "term": "搜点",
+      "meaning": "无畏契约通讯用语: 搜点",
+      "category": "comms"
+    },
+    {
+      "term": "骗枪",
+      "meaning": "无畏契约通讯用语: 骗枪",
+      "category": "comms"
+    },
+    {
+      "term": "假拆",
+      "meaning": "无畏契约通讯用语: 假拆",
+      "category": "comms"
+    },
+    {
+      "term": "真拆",
+      "meaning": "无畏契约通讯用语: 真拆",
+      "category": "comms"
+    },
+    {
+      "term": "下包",
+      "meaning": "无畏契约通讯用语: 下包",
+      "category": "comms"
+    },
+    {
+      "term": "安包",
+      "meaning": "无畏契约通讯用语: 安包",
+      "category": "comms"
+    },
+    {
+      "term": "缴枪",
+      "meaning": "无畏契约通讯用语: 缴枪",
+      "category": "comms"
+    },
+    {
+      "term": "保枪",
+      "meaning": "无畏契约通讯用语: 保枪",
+      "category": "comms"
+    },
+    {
+      "term": "捡枪",
+      "meaning": "无畏契约通讯用语: 捡枪",
+      "category": "comms"
+    },
+    {
+      "term": "发枪",
+      "meaning": "无畏契约通讯用语: 发枪",
+      "category": "comms"
+    },
+    {
+      "term": "要枪",
+      "meaning": "无畏契约通讯用语: 要枪",
+      "category": "comms"
+    },
+    {
+      "term": "半起",
+      "meaning": "无畏契约通讯用语: 半起",
+      "category": "comms"
+    },
+    {
+      "term": "全起",
+      "meaning": "无畏契约通讯用语: 全起",
+      "category": "comms"
+    },
+    {
+      "term": "强起",
+      "meaning": "无畏契约通讯用语: 强起",
+      "category": "comms"
+    },
+    {
+      "term": "存钱",
+      "meaning": "无畏契约通讯用语: 存钱",
+      "category": "comms"
+    },
+    {
+      "term": "技能",
+      "meaning": "无畏契约通讯用语: 技能",
+      "category": "comms"
+    },
+    {
+      "term": "有闪",
+      "meaning": "无畏契约通讯用语: 有闪",
+      "category": "comms"
+    },
+    {
+      "term": "给闪",
+      "meaning": "无畏契约通讯用语: 给闪",
+      "category": "comms"
+    },
+    {
+      "term": "反清闪",
+      "meaning": "无畏契约通讯用语: 反清闪",
+      "category": "comms"
+    },
+    {
+      "term": "高闪",
+      "meaning": "无畏契约通讯用语: 高闪",
+      "category": "comms"
+    },
+    {
+      "term": "背闪",
+      "meaning": "无畏契约通讯用语: 背闪",
+      "category": "comms"
+    },
+    {
+      "term": "躲闪",
+      "meaning": "无畏契约通讯用语: 躲闪",
+      "category": "comms"
+    },
+    {
+      "term": "有烟",
+      "meaning": "无畏契约通讯用语: 有烟",
+      "category": "comms"
+    },
+    {
+      "term": "封烟",
+      "meaning": "无畏契约通讯用语: 封烟",
+      "category": "comms"
+    },
+    {
+      "term": "单向烟",
+      "meaning": "无畏契约通讯用语: 单向烟",
+      "category": "comms"
+    },
+    {
+      "term": "瞬爆闪",
+      "meaning": "无畏契约通讯用语: 瞬爆闪",
+      "category": "comms"
+    },
+    {
+      "term": "探测箭",
+      "meaning": "无畏契约通讯用语: 探测箭",
+      "category": "comms"
+    },
+    {
+      "term": "奶一口",
+      "meaning": "无畏契约通讯用语: 奶一口",
+      "category": "comms"
+    },
+    {
+      "term": "加血",
+      "meaning": "无畏契约通讯用语: 加血",
+      "category": "comms"
+    },
+    {
+      "term": "飞",
+      "meaning": "无畏契约通讯用语: 飞",
+      "category": "comms"
+    },
+    {
+      "term": "铁壁",
+      "meaning": "无畏契约通讯用语: 铁壁",
+      "category": "comms"
+    },
+    {
+      "term": "黑",
+      "meaning": "无畏契约通讯用语: 黑",
+      "category": "comms"
+    },
+    {
+      "term": "拉人",
+      "meaning": "无畏契约通讯用语: 拉人",
+      "category": "comms"
+    },
+    {
+      "term": "洗澡",
+      "meaning": "无畏契约通讯用语: 洗澡",
+      "category": "comms"
+    },
+    {
+      "term": "踩火",
+      "meaning": "无畏契约通讯用语: 踩火",
+      "category": "comms"
+    },
+    {
+      "term": "踩毒",
+      "meaning": "无畏契约通讯用语: 踩毒",
+      "category": "comms"
+    },
+    {
+      "term": "封路",
+      "meaning": "无畏契约通讯用语: 封路",
+      "category": "comms"
+    },
+    {
+      "term": "隔断",
+      "meaning": "无畏契约通讯用语: 隔断",
+      "category": "comms"
+    },
+    {
+      "term": "分割战场",
+      "meaning": "无畏契约通讯用语: 分割战场",
+      "category": "comms"
+    },
+    {
+      "term": "等烟散",
+      "meaning": "无畏契约通讯用语: 等烟散",
+      "category": "comms"
+    },
+    {
+      "term": "混烟",
+      "meaning": "无畏契约通讯用语: 混烟",
+      "category": "comms"
+    },
+    {
+      "term": "穿烟",
+      "meaning": "无畏契约通讯用语: 穿烟",
+      "category": "comms"
+    },
+    {
+      "term": "穿墙",
+      "meaning": "无畏契约通讯用语: 穿墙",
+      "category": "comms"
+    },
+    {
+      "term": "穿点",
+      "meaning": "无畏契约通讯用语: 穿点",
+      "category": "comms"
+    },
+    {
+      "term": "常规穿点",
+      "meaning": "无畏契约通讯用语: 常规穿点",
+      "category": "comms"
+    },
+    {
+      "term": "默认穿点",
+      "meaning": "无畏契约通讯用语: 默认穿点",
+      "category": "comms"
+    },
+    {
+      "term": "点位",
+      "meaning": "无畏契约通讯用语: 点位",
+      "category": "comms"
+    },
+    {
+      "term": "报点",
+      "meaning": "无畏契约通讯用语: 报点",
+      "category": "comms"
+    },
+    {
+      "term": "打头",
+      "meaning": "无畏契约通讯用语: 打头",
+      "category": "comms"
+    },
+    {
+      "term": "打身体",
+      "meaning": "无畏契约通讯用语: 打身体",
+      "category": "comms"
+    },
+    {
+      "term": "打腿",
+      "meaning": "无畏契约通讯用语: 打腿",
+      "category": "comms"
+    },
+    {
+      "term": "信息",
+      "meaning": "无畏契约通讯用语: 信息",
+      "category": "comms"
+    },
+    {
+      "term": "拿信息",
+      "meaning": "无畏契约通讯用语: 拿信息",
+      "category": "comms"
+    },
+    {
+      "term": "默认",
+      "meaning": "无畏契约通讯用语: 默认",
+      "category": "comms"
+    },
+    {
+      "term": "一波",
+      "meaning": "无畏契约通讯用语: 一波",
+      "category": "comms"
+    },
+    {
+      "term": "静步",
+      "meaning": "无畏契约通讯用语: 静步",
+      "category": "comms"
+    },
+    {
+      "term": "慢摸",
+      "meaning": "无畏契约通讯用语: 慢摸",
+      "category": "comms"
+    },
+    {
+      "term": "快攻",
+      "meaning": "无畏契约通讯用语: 快攻",
+      "category": "comms"
+    },
+    {
+      "term": "假打",
+      "meaning": "无畏契约通讯用语: 假打",
+      "category": "comms"
+    },
+    {
+      "term": "守包",
+      "meaning": "无畏契约通讯用语: 守包",
+      "category": "comms"
+    },
+    {
+      "term": "看包",
+      "meaning": "无畏契约通讯用语: 看包",
+      "category": "comms"
+    },
+    {
+      "term": "拆包",
+      "meaning": "无畏契约通讯用语: 拆包",
+      "category": "comms"
+    },
+    {
+      "term": "蹲人",
+      "meaning": "无畏契约通讯用语: 蹲人",
+      "category": "comms"
+    },
+    {
+      "term": "阴人",
+      "meaning": "无畏契约通讯用语: 阴人",
+      "category": "comms"
+    },
+    {
+      "term": "老六",
+      "meaning": "无畏契约通讯用语: 老六",
+      "category": "comms"
+    },
+    {
+      "term": "后路",
+      "meaning": "无畏契约通讯用语: 后路",
+      "category": "comms"
+    },
+    {
+      "term": "绕后",
+      "meaning": "无畏契约通讯用语: 绕后",
+      "category": "comms"
+    },
+    {
+      "term": "偷屁股",
+      "meaning": "无畏契约通讯用语: 偷屁股",
+      "category": "comms"
+    },
+    {
+      "term": "队友",
+      "meaning": "无畏契约通讯用语: 队友",
+      "category": "comms"
+    },
+    {
+      "term": "换人",
+      "meaning": "无畏契约通讯用语: 换人",
+      "category": "comms"
+    },
+    {
+      "term": "打残局",
+      "meaning": "无畏契约通讯用语: 打残局",
+      "category": "comms"
+    },
+    {
+      "term": "1v1",
+      "meaning": "无畏契约通讯用语: 1v1",
+      "category": "comms"
+    },
+    {
+      "term": "1v2",
+      "meaning": "无畏契约通讯用语: 1v2",
+      "category": "comms"
+    },
+    {
+      "term": "1v3",
+      "meaning": "无畏契约通讯用语: 1v3",
+      "category": "comms"
+    },
+    {
+      "term": "2v1",
+      "meaning": "无畏契约通讯用语: 2v1",
+      "category": "comms"
+    },
+    {
+      "term": "2v2",
+      "meaning": "无畏契约通讯用语: 2v2",
+      "category": "comms"
+    },
+    {
+      "term": "2v3",
+      "meaning": "无畏契约通讯用语: 2v3",
+      "category": "comms"
+    },
+    {
+      "term": "人数优势",
+      "meaning": "无畏契约通讯用语: 人数优势",
+      "category": "comms"
+    },
+    {
+      "term": "人数劣势",
+      "meaning": "无畏契约通讯用语: 人数劣势",
+      "category": "comms"
+    },
+    {
+      "term": "掉人",
+      "meaning": "无畏契约通讯用语: 掉人",
+      "category": "comms"
+    },
+    {
+      "term": "掉包",
+      "meaning": "无畏契约通讯用语: 掉包",
+      "category": "comms"
+    },
+    {
+      "term": "包掉",
+      "meaning": "无畏契约通讯用语: 包掉",
+      "category": "comms"
+    },
+    {
+      "term": "包在我这",
+      "meaning": "无畏契约通讯用语: 包在我这",
+      "category": "comms"
+    },
+    {
+      "term": "捡包",
+      "meaning": "无畏契约通讯用语: 捡包",
+      "category": "comms"
+    },
+    {
+      "term": "带包",
+      "meaning": "无畏契约通讯用语: 带包",
+      "category": "comms"
+    },
+    {
+      "term": "送包",
+      "meaning": "无畏契约通讯用语: 送包",
+      "category": "comms"
+    },
+    {
+      "term": "架包",
+      "meaning": "无畏契约通讯用语: 架包",
+      "category": "comms"
+    },
+    {
+      "term": "安全包",
+      "meaning": "无畏契约通讯用语: 安全包",
+      "category": "comms"
+    },
+    {
+      "term": "常规包",
+      "meaning": "无畏契约通讯用语: 常规包",
+      "category": "comms"
+    },
+    {
+      "term": "世界包",
+      "meaning": "无畏契约通讯用语: 世界包",
+      "category": "comms"
+    },
+    {
+      "term": "死点包",
+      "meaning": "无畏契约通讯用语: 死点包",
+      "category": "comms"
+    },
+    {
+      "term": "箱子包",
+      "meaning": "无畏契约通讯用语: 箱子包",
+      "category": "comms"
+    },
+    {
+      "term": "藏包",
+      "meaning": "无畏契约通讯用语: 藏包",
+      "category": "comms"
+    },
+    {
+      "term": "假下包",
+      "meaning": "无畏契约通讯用语: 假下包",
+      "category": "comms"
+    },
+    {
+      "term": "真下包",
+      "meaning": "无畏契约通讯用语: 真下包",
+      "category": "comms"
+    },
+    {
+      "term": "极限拆包",
+      "meaning": "无畏契约通讯用语: 极限拆包",
+      "category": "comms"
+    },
+    {
+      "term": "半拆",
+      "meaning": "无畏契约通讯用语: 半拆",
+      "category": "comms"
+    },
+    {
+      "term": "骗拆",
+      "meaning": "无畏契约通讯用语: 骗拆",
+      "category": "comms"
+    },
+    {
+      "term": "刀人",
+      "meaning": "无畏契约通讯用语: 刀人",
+      "category": "comms"
+    },
+    {
+      "term": "鬼畜刀",
+      "meaning": "无畏契约通讯用语: 鬼畜刀",
+      "category": "comms"
+    },
+    {
+      "term": "跳刀",
+      "meaning": "无畏契约通讯用语: 跳刀",
+      "category": "comms"
+    },
+    {
+      "term": "背刺",
+      "meaning": "无畏契约通讯用语: 背刺",
+      "category": "comms"
+    },
+    {
+      "term": "处决",
+      "meaning": "无畏契约通讯用语: 处决",
+      "category": "comms"
+    },
+    {
+      "term": "苟住",
+      "meaning": "无畏契约通讯用语: 苟住",
+      "category": "comms"
+    },
+    {
+      "term": "稳住",
+      "meaning": "无畏契约通讯用语: 稳住",
+      "category": "comms"
+    },
+    {
+      "term": "别送",
+      "meaning": "无畏契约通讯用语: 别送",
+      "category": "comms"
+    },
+    {
+      "term": "分开站",
+      "meaning": "无畏契约通讯用语: 分开站",
+      "category": "comms"
+    },
+    {
+      "term": "抱团",
+      "meaning": "无畏契约通讯用语: 抱团",
+      "category": "comms"
+    },
+    {
+      "term": "散开",
+      "meaning": "无畏契约通讯用语: 散开",
+      "category": "comms"
+    },
+    {
+      "term": "打交叉",
+      "meaning": "无畏契约通讯用语: 打交叉",
+      "category": "comms"
+    },
+    {
+      "term": "交叉火力",
+      "meaning": "无畏契约通讯用语: 交叉火力",
+      "category": "comms"
+    },
+    {
+      "term": "非常规位",
+      "meaning": "无畏契约通讯用语: 非常规位",
+      "category": "comms"
+    },
+    {
+      "term": "头皮位",
+      "meaning": "无畏契约通讯用语: 头皮位",
+      "category": "comms"
+    },
+    {
+      "term": "二楼",
+      "meaning": "无畏契约通讯用语: 二楼",
+      "category": "comms"
+    },
+    {
+      "term": "高台",
+      "meaning": "无畏契约通讯用语: 高台",
+      "category": "comms"
+    },
+    {
+      "term": "低台",
+      "meaning": "无畏契约通讯用语: 低台",
+      "category": "comms"
+    },
+    {
+      "term": "坑",
+      "meaning": "无畏契约通讯用语: 坑",
+      "category": "comms"
+    },
+    {
+      "term": "死角",
+      "meaning": "无畏契约通讯用语: 死角",
+      "category": "comms"
+    },
+    {
+      "term": "管道",
+      "meaning": "无畏契约通讯用语: 管道",
+      "category": "comms"
+    },
+    {
+      "term": "通风口",
+      "meaning": "无畏契约通讯用语: 通风口",
+      "category": "comms"
+    },
+    {
+      "term": "窗口",
+      "meaning": "无畏契约通讯用语: 窗口",
+      "category": "comms"
+    },
+    {
+      "term": "门",
+      "meaning": "无畏契约通讯用语: 门",
+      "category": "comms"
+    },
+    {
+      "term": "后花园",
+      "meaning": "无畏契约通讯用语: 后花园",
+      "category": "comms"
+    },
+    {
+      "term": "前院",
+      "meaning": "无畏契约通讯用语: 前院",
+      "category": "comms"
+    },
+    {
+      "term": "浴室",
+      "meaning": "无畏契约通讯用语: 浴室",
+      "category": "comms"
+    },
+    {
+      "term": "车库",
+      "meaning": "无畏契约通讯用语: 车库",
+      "category": "comms"
+    },
+    {
+      "term": "链接",
+      "meaning": "无畏契约通讯用语: 链接",
+      "category": "comms"
+    },
+    {
+      "term": "旋转楼梯",
+      "meaning": "无畏契约通讯用语: 旋转楼梯",
+      "category": "comms"
+    },
+    {
+      "term": "电梯",
+      "meaning": "无畏契约通讯用语: 电梯",
+      "category": "comms"
+    },
+    {
+      "term": "绳索",
+      "meaning": "无畏契约通讯用语: 绳索",
+      "category": "comms"
+    },
+    {
+      "term": "挂绳",
+      "meaning": "无畏契约通讯用语: 挂绳",
+      "category": "comms"
+    },
+    {
+      "term": "飞天上",
+      "meaning": "无畏契约通讯用语: 飞天上",
+      "category": "comms"
+    },
+    {
+      "term": "毒幕",
+      "meaning": "无畏契约通讯用语: 毒幕",
+      "category": "comms"
+    },
+    {
+      "term": "燃烧",
+      "meaning": "无畏契约通讯用语: 燃烧",
+      "category": "comms"
+    },
+    {
+      "term": "减速球",
+      "meaning": "无畏契约通讯用语: 减速球",
+      "category": "comms"
+    },
+    {
+      "term": "毒蛇烟",
+      "meaning": "无畏契约通讯用语: 毒蛇烟",
+      "category": "comms"
+    },
+    {
+      "term": "幽影烟",
+      "meaning": "无畏契约通讯用语: 幽影烟",
+      "category": "comms"
+    },
+    {
+      "term": "星礈烟",
+      "meaning": "无畏契约通讯用语: 星礈烟",
+      "category": "comms"
+    },
+    {
+      "term": "炼狱烟",
+      "meaning": "无畏契约通讯用语: 炼狱烟",
+      "category": "comms"
+    },
+    {
+      "term": "蝰蛇烟",
+      "meaning": "无畏契约通讯用语: 蝰蛇烟",
+      "category": "comms"
+    },
+    {
+      "term": "海神烟",
+      "meaning": "无畏契约通讯用语: 海神烟",
+      "category": "comms"
+    },
+    {
+      "term": "钛狐",
+      "meaning": "无畏契约通讯用语: 钛狐",
+      "category": "comms"
+    },
+    {
+      "term": "盖可",
+      "meaning": "无畏契约通讯用语: 盖可",
+      "category": "comms"
+    },
+    {
+      "term": "黑梦",
+      "meaning": "无畏契约通讯用语: 黑梦",
+      "category": "comms"
+    },
+    {
+      "term": "贤者",
+      "meaning": "无畏契约通讯用语: 贤者",
+      "category": "comms"
+    },
+    {
+      "term": "不死鸟",
+      "meaning": "无畏契约通讯用语: 不死鸟",
+      "category": "comms"
+    },
+    {
+      "term": "芮娜",
+      "meaning": "无畏契约通讯用语: 芮娜",
+      "category": "comms"
+    },
+    {
+      "term": "雷兹",
+      "meaning": "无畏契约通讯用语: 雷兹",
+      "category": "comms"
+    },
+    {
+      "term": "捷风",
+      "meaning": "无畏契约通讯用语: 捷风",
+      "category": "comms"
+    },
+    {
+      "term": "霓虹",
+      "meaning": "无畏契约通讯用语: 霓虹",
+      "category": "comms"
+    },
+    {
+      "term": "零",
+      "meaning": "无畏契约通讯用语: 零",
+      "category": "comms"
+    },
+    {
+      "term": "钢索",
+      "meaning": "无畏契约通讯用语: 钢索",
+      "category": "comms"
+    },
+    {
+      "term": "维斯",
+      "meaning": "无畏契约通讯用语: 维斯",
+      "category": "comms"
+    },
+    {
+      "term": "万斯",
+      "meaning": "无畏契约通讯用语: 万斯",
+      "category": "comms"
+    },
+    {
+      "term": "奥特曼",
+      "meaning": "无畏契约通讯用语: 奥特曼",
+      "category": "comms"
+    },
+    {
+      "term": "起狙",
+      "meaning": "无畏契约通讯用语: 起狙",
+      "category": "comms"
+    },
+    {
+      "term": "狂弑",
+      "meaning": "无畏契约通讯用语: 狂弑",
+      "category": "comms"
+    },
+    {
+      "term": "标配",
+      "meaning": "无畏契约通讯用语: 标配",
+      "category": "comms"
+    },
+    {
+      "term": "正义",
+      "meaning": "无畏契约通讯用语: 正义",
+      "category": "comms"
+    },
+    {
+      "term": "邦尼",
+      "meaning": "无畏契约通讯用语: 邦尼",
+      "category": "comms"
+    },
+    {
+      "term": "蜂刺",
+      "meaning": "无畏契约通讯用语: 蜂刺",
+      "category": "comms"
+    },
+    {
+      "term": "战斧",
+      "meaning": "无畏契约通讯用语: 战斧",
+      "category": "comms"
+    },
+    {
+      "term": "剥皮刀",
+      "meaning": "无畏契约通讯用语: 剥皮刀",
+      "category": "comms"
+    },
+    {
+      "term": "异星猎人",
+      "meaning": "无畏契约通讯用语: 异星猎人",
+      "category": "comms"
+    },
+    {
+      "term": "光谱",
+      "meaning": "无畏契约通讯用语: 光谱",
+      "category": "comms"
+    },
+    {
+      "term": "离子",
+      "meaning": "无畏契约通讯用语: 离子",
+      "category": "comms"
+    },
+    {
+      "term": "龙",
+      "meaning": "无畏契约通讯用语: 龙",
+      "category": "comms"
+    },
+    {
+      "term": "显卡",
+      "meaning": "无畏契约通讯用语: 显卡",
+      "category": "comms"
+    },
+    {
+      "term": "怜悯",
+      "meaning": "无畏契约通讯用语: 怜悯",
+      "category": "comms"
+    },
+    {
+      "term": "陨落",
+      "meaning": "无畏契约通讯用语: 陨落",
+      "category": "comms"
+    },
+    {
+      "term": "电幻普普",
+      "meaning": "无畏契约通讯用语: 电幻普普",
+      "category": "comms"
+    },
+    {
+      "term": "奇点",
+      "meaning": "无畏契约通讯用语: 奇点",
+      "category": "comms"
+    },
+    {
+      "term": "虚无",
+      "meaning": "无畏契约通讯用语: 虚无",
+      "category": "comms"
+    },
+    {
+      "term": "至尊龙炎",
+      "meaning": "无畏契约通讯用语: 至尊龙炎",
+      "category": "comms"
+    },
+    {
+      "term": "紫金",
+      "meaning": "无畏契约通讯用语: 紫金",
+      "category": "comms"
+    },
+    {
+      "term": "盖亚",
+      "meaning": "无畏契约通讯用语: 盖亚",
+      "category": "comms"
+    },
+    {
+      "term": "掠夺",
+      "meaning": "无畏契约通讯用语: 掠夺",
+      "category": "comms"
+    },
+    {
+      "term": "侦查",
+      "meaning": "无畏契约通讯用语: 侦查",
+      "category": "comms"
+    },
+    {
+      "term": "恶鬼",
+      "meaning": "无畏契约通讯用语: 恶鬼",
+      "category": "comms"
+    },
+    {
+      "term": "苍龙",
+      "meaning": "无畏契约通讯用语: 苍龙",
+      "category": "comms"
+    },
+    {
+      "term": "边陲",
+      "meaning": "无畏契约通讯用语: 边陲",
+      "category": "comms"
+    },
+    {
+      "term": "西部",
+      "meaning": "无畏契约通讯用语: 西部",
+      "category": "comms"
+    },
+    {
+      "term": "海洋",
+      "meaning": "无畏契约通讯用语: 海洋",
+      "category": "comms"
+    },
+    {
+      "term": "冬日",
+      "meaning": "无畏契约通讯用语: 冬日",
+      "category": "comms"
+    },
+    {
+      "term": "雪国",
+      "meaning": "无畏契约通讯用语: 雪国",
+      "category": "comms"
+    },
+    {
+      "term": "咻咻",
+      "meaning": "无畏契约通讯用语: 咻咻",
+      "category": "comms"
+    },
+    {
+      "term": "混沌",
+      "meaning": "无畏契约通讯用语: 混沌",
+      "category": "comms"
+    },
+    {
+      "term": "破败",
+      "meaning": "无畏契约通讯用语: 破败",
+      "category": "comms"
+    },
+    {
+      "term": "深寒",
+      "meaning": "无畏契约通讯用语: 深寒",
+      "category": "comms"
+    },
+    {
+      "term": "黑市",
+      "meaning": "无畏契约通讯用语: 黑市",
+      "category": "comms"
+    },
+    {
+      "term": "金库",
+      "meaning": "无畏契约通讯用语: 金库",
+      "category": "comms"
+    },
+    {
+      "term": "通行证",
+      "meaning": "无畏契约通讯用语: 通行证",
+      "category": "comms"
+    },
+    {
+      "term": "战令",
+      "meaning": "无畏契约通讯用语: 战令",
+      "category": "comms"
+    },
+    {
+      "term": "皮肤",
+      "meaning": "无畏契约通讯用语: 皮肤",
+      "category": "comms"
+    },
+    {
+      "term": "特效",
+      "meaning": "无畏契约通讯用语: 特效",
+      "category": "comms"
+    },
+    {
+      "term": "击杀反馈",
+      "meaning": "无畏契约通讯用语: 击杀反馈",
+      "category": "comms"
+    },
+    {
+      "term": "终结特效",
+      "meaning": "无畏契约通讯用语: 终结特效",
+      "category": "comms"
+    },
+    {
+      "term": "挂坠",
+      "meaning": "无畏契约通讯用语: 挂坠",
+      "category": "comms"
+    },
+    {
+      "term": "卡面",
+      "meaning": "无畏契约通讯用语: 卡面",
+      "category": "comms"
+    },
+    {
+      "term": "喷漆",
+      "meaning": "无畏契约通讯用语: 喷漆",
+      "category": "comms"
+    },
+    {
+      "term": "标点",
+      "meaning": "无畏契约通讯用语: 标点",
+      "category": "comms"
+    },
+    {
+      "term": "黄标",
+      "meaning": "无畏契约通讯用语: 黄标",
+      "category": "comms"
+    },
+    {
+      "term": "红标",
+      "meaning": "无畏契约通讯用语: 红标",
+      "category": "comms"
+    },
+    {
+      "term": "进攻标",
+      "meaning": "无畏契约通讯用语: 进攻标",
+      "category": "comms"
+    },
+    {
+      "term": "防守标",
+      "meaning": "无畏契约通讯用语: 防守标",
+      "category": "comms"
+    },
+    {
+      "term": "需要支援",
+      "meaning": "无畏契约通讯用语: 需要支援",
+      "category": "comms"
+    },
+    {
+      "term": "发现敌人",
+      "meaning": "无畏契约通讯用语: 发现敌人",
+      "category": "comms"
+    },
+    {
+      "term": "小心",
+      "meaning": "无畏契约通讯用语: 小心",
+      "category": "comms"
+    },
+    {
+      "term": "我盯着",
+      "meaning": "无畏契约通讯用语: 我盯着",
+      "category": "comms"
+    },
+    {
+      "term": "跟着我",
+      "meaning": "无畏契约通讯用语: 跟着我",
+      "category": "comms"
+    },
+    {
+      "term": "撤退",
+      "meaning": "无畏契约通讯用语: 撤退",
+      "category": "comms"
+    },
+    {
+      "term": "上啊",
+      "meaning": "无畏契约通讯用语: 上啊",
+      "category": "comms"
+    },
+    {
+      "term": "经济",
+      "meaning": "无畏契约通讯用语: 经济",
+      "category": "comms"
+    },
+    {
+      "term": "起枪",
+      "meaning": "无畏契约通讯用语: 起枪",
+      "category": "comms"
+    },
+    {
+      "term": "头甲",
+      "meaning": "无畏契约通讯用语: 头甲",
+      "category": "comms"
+    },
+    {
+      "term": "技能点",
+      "meaning": "无畏契约通讯用语: 技能点",
+      "category": "comms"
+    },
+    {
+      "term": "充能",
+      "meaning": "无畏契约通讯用语: 充能",
+      "category": "comms"
+    },
+    {
+      "term": "大招好了",
+      "meaning": "无畏契约通讯用语: 大招好了",
+      "category": "comms"
+    },
+    {
+      "term": "大招没",
+      "meaning": "无畏契约通讯用语: 大招没",
+      "category": "comms"
+    },
+    {
+      "term": "我有点",
+      "meaning": "无畏契约通讯用语: 我有点",
+      "category": "comms"
+    },
+    {
+      "term": "终极技能",
+      "meaning": "无畏契约通讯用语: 终极技能",
+      "category": "comms"
+    },
+    {
+      "term": "X技能",
+      "meaning": "无畏契约通讯用语: X技能",
+      "category": "comms"
+    },
+    {
+      "term": "一技能",
+      "meaning": "无畏契约通讯用语: 一技能",
+      "category": "comms"
+    },
+    {
+      "term": "二技能",
+      "meaning": "无畏契约通讯用语: 二技能",
+      "category": "comms"
+    },
+    {
+      "term": "三技能",
+      "meaning": "无畏契约通讯用语: 三技能",
+      "category": "comms"
+    },
+    {
+      "term": "四技能",
+      "meaning": "无畏契约通讯用语: 四技能",
+      "category": "comms"
+    },
+    {
+      "term": "鼠标宏",
+      "meaning": "无畏契约通讯用语: 鼠标宏",
+      "category": "comms"
+    },
+    {
+      "term": "预瞄位",
+      "meaning": "无畏契约通讯用语: 预瞄位",
+      "category": "comms"
+    },
+    {
+      "term": "爆头率",
+      "meaning": "无畏契约通讯用语: 爆头率",
+      "category": "comms"
+    },
+    {
+      "term": "精准",
+      "meaning": "无畏契约通讯用语: 精准",
+      "category": "comms"
+    },
+    {
+      "term": "马枪",
+      "meaning": "无畏契约通讯用语: 马枪",
+      "category": "comms"
+    },
+    {
+      "term": "人体描边",
+      "meaning": "无畏契约通讯用语: 人体描边",
+      "category": "comms"
+    },
+    {
+      "term": "背身",
+      "meaning": "无畏契约通讯用语: 背身",
+      "category": "comms"
+    },
+    {
+      "term": "侧身",
+      "meaning": "无畏契约通讯用语: 侧身",
+      "category": "comms"
+    },
+    {
+      "term": "卖队友",
+      "meaning": "无畏契约通讯用语: 卖队友",
+      "category": "comms"
+    },
+    {
+      "term": "卖血",
+      "meaning": "无畏契约通讯用语: 卖血",
+      "category": "comms"
+    },
+    {
+      "term": "换血",
+      "meaning": "无畏契约通讯用语: 换血",
+      "category": "comms"
+    },
+    {
+      "term": "一换一",
+      "meaning": "无畏契约通讯用语: 一换一",
+      "category": "comms"
+    },
+    {
+      "term": "白给",
+      "meaning": "无畏契约通讯用语: 白给",
+      "category": "comms"
+    },
+    {
+      "term": "送了",
+      "meaning": "无畏契约通讯用语: 送了",
+      "category": "comms"
+    },
+    {
+      "term": "浪",
+      "meaning": "无畏契约通讯用语: 浪",
+      "category": "comms"
+    },
+    {
+      "term": "认真打",
+      "meaning": "无畏契约通讯用语: 认真打",
+      "category": "comms"
+    },
+    {
+      "term": "练枪",
+      "meaning": "无畏契约通讯用语: 练枪",
+      "category": "comms"
+    },
+    {
+      "term": "死斗",
+      "meaning": "无畏契约通讯用语: 死斗",
+      "category": "comms"
+    },
+    {
+      "term": "极速",
+      "meaning": "无畏契约通讯用语: 极速",
+      "category": "comms"
+    },
+    {
+      "term": "匹配",
+      "meaning": "无畏契约通讯用语: 匹配",
+      "category": "comms"
+    },
+    {
+      "term": "排位",
+      "meaning": "无畏契约通讯用语: 排位",
+      "category": "comms"
+    },
+    {
+      "term": "超凡",
+      "meaning": "无畏契约通讯用语: 超凡",
+      "category": "comms"
+    },
+    {
+      "term": "神话",
+      "meaning": "无畏契约通讯用语: 神话",
+      "category": "comms"
+    },
+    {
+      "term": "辐能",
+      "meaning": "无畏契约通讯用语: 辐能",
+      "category": "comms"
+    },
+    {
+      "term": "赋能",
+      "meaning": "无畏契约通讯用语: 赋能",
+      "category": "comms"
+    },
+    {
+      "term": "青铜",
+      "meaning": "无畏契约通讯用语: 青铜",
+      "category": "comms"
+    },
+    {
+      "term": "白银",
+      "meaning": "无畏契约通讯用语: 白银",
+      "category": "comms"
+    },
+    {
+      "term": "黄金",
+      "meaning": "无畏契约通讯用语: 黄金",
+      "category": "comms"
+    },
+    {
+      "term": "铂金",
+      "meaning": "无畏契约通讯用语: 铂金",
+      "category": "comms"
+    },
+    {
+      "term": "钻石",
+      "meaning": "无畏契约通讯用语: 钻石",
+      "category": "comms"
+    },
+    {
+      "term": "段位",
+      "meaning": "无畏契约通讯用语: 段位",
+      "category": "comms"
+    },
+    {
+      "term": "隐藏分",
+      "meaning": "无畏契约通讯用语: 隐藏分",
+      "category": "comms"
+    },
+    {
+      "term": "MMR",
+      "meaning": "无畏契约通讯用语: MMR",
+      "category": "comms"
+    },
+    {
+      "term": "RR",
+      "meaning": "无畏契约通讯用语: RR",
+      "category": "comms"
+    },
+    {
+      "term": "掉段",
+      "meaning": "无畏契约通讯用语: 掉段",
+      "category": "comms"
+    },
+    {
+      "term": "晋级赛",
+      "meaning": "无畏契约通讯用语: 晋级赛",
+      "category": "comms"
+    },
+    {
+      "term": "保级",
+      "meaning": "无畏契约通讯用语: 保级",
+      "category": "comms"
+    },
+    {
+      "term": "跳段",
+      "meaning": "无畏契约通讯用语: 跳段",
+      "category": "comms"
+    },
+    {
+      "term": "炸鱼",
+      "meaning": "无畏契约通讯用语: 炸鱼",
+      "category": "comms"
+    },
+    {
+      "term": "代练",
+      "meaning": "无畏契约通讯用语: 代练",
+      "category": "comms"
+    },
+    {
+      "term": "开挂",
+      "meaning": "无畏契约通讯用语: 开挂",
+      "category": "comms"
+    },
+    {
+      "term": "透视",
+      "meaning": "无畏契约通讯用语: 透视",
+      "category": "comms"
+    },
+    {
+      "term": "自瞄",
+      "meaning": "无畏契约通讯用语: 自瞄",
+      "category": "comms"
+    },
+    {
+      "term": "锁头",
+      "meaning": "无畏契约通讯用语: 锁头",
+      "category": "comms"
+    },
+    {
+      "term": "演员",
+      "meaning": "无畏契约通讯用语: 演员",
+      "category": "comms"
+    },
+    {
+      "term": "挂机",
+      "meaning": "无畏契约通讯用语: 挂机",
+      "category": "comms"
+    },
+    {
+      "term": "秒退",
+      "meaning": "无畏契约通讯用语: 秒退",
+      "category": "comms"
+    },
+    {
+      "term": "重开",
+      "meaning": "无畏契约通讯用语: 重开",
+      "category": "comms"
+    },
+    {
+      "term": "投票",
+      "meaning": "无畏契约通讯用语: 投票",
+      "category": "comms"
+    },
+    {
+      "term": "投降",
+      "meaning": "无畏契约通讯用语: 投降",
+      "category": "comms"
+    },
+    {
+      "term": "FF",
+      "meaning": "无畏契约通讯用语: FF",
+      "category": "comms"
+    },
+    {
+      "term": "GG",
+      "meaning": "无畏契约通讯用语: GG",
+      "category": "comms"
+    },
+    {
+      "term": "GGWP",
+      "meaning": "无畏契约通讯用语: GGWP",
+      "category": "comms"
+    },
+    {
+      "term": "NT",
+      "meaning": "无畏契约通讯用语: NT",
+      "category": "comms"
+    },
+    {
+      "term": "EZ",
+      "meaning": "无畏契约通讯用语: EZ",
+      "category": "comms"
+    },
+    {
+      "term": "GLHF",
+      "meaning": "无畏契约通讯用语: GLHF",
+      "category": "comms"
+    },
+    {
+      "term": "HS",
+      "meaning": "Headshot — 爆头",
+      "category": "abbreviations"
+    },
+    {
+      "term": "WP",
+      "meaning": "Well Played — 打得好",
+      "category": "abbreviations"
+    },
+    {
+      "term": "IGL",
+      "meaning": "In-Game Leader — 游戏内指挥",
+      "category": "abbreviations"
+    },
+    {
+      "term": "AWPer",
+      "meaning": "Operator user — 狙击手",
+      "category": "abbreviations"
+    },
+    {
+      "term": "ACE",
+      "meaning": "Ace — 团灭",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Eco",
+      "meaning": "Economy Round — 经济局",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Anti-Eco",
+      "meaning": "Anti-Economy Round — 反经济局",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Save",
+      "meaning": "Save Round — 保枪局",
+      "category": "abbreviations"
+    },
+    {
+      "term": "CT",
+      "meaning": "Counter-Terrorist — 防守方",
+      "category": "abbreviations"
+    },
+    {
+      "term": "T",
+      "meaning": "Terrorist — 进攻方",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Frag",
+      "meaning": "Frag (kill) — 击杀",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Ult",
+      "meaning": "Ultimate — 终极技能",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Orb",
+      "meaning": "Ultimate Orb — 终极技能点",
+      "category": "abbreviations"
+    },
+    {
+      "term": "ADS",
+      "meaning": "Aim Down Sights — 开镜瞄准",
+      "category": "abbreviations"
+    },
+    {
+      "term": "FOV",
+      "meaning": "Field of View — 视野",
+      "category": "abbreviations"
+    },
+    {
+      "term": "DPI",
+      "meaning": "Dots Per Inch — 鼠标DPI",
+      "category": "abbreviations"
+    },
+    {
+      "term": "eDPI",
+      "meaning": "Effective DPI — 有效DPI",
+      "category": "abbreviations"
+    },
+    {
+      "term": "FPS",
+      "meaning": "Frames Per Second — 帧数",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Ping",
+      "meaning": "Ping (latency) — 网络延迟",
+      "category": "abbreviations"
+    },
+    {
+      "term": "MS",
+      "meaning": "Milliseconds — 毫秒",
+      "category": "abbreviations"
+    },
+    {
+      "term": "LAN",
+      "meaning": "Local Area Network — 局域网",
+      "category": "abbreviations"
+    },
+    {
+      "term": "RNG",
+      "meaning": "Random Number Generator — 随机数（运气）",
+      "category": "abbreviations"
+    },
+    {
+      "term": "AFK",
+      "meaning": "Away From Keyboard — 离开键盘",
+      "category": "abbreviations"
+    },
+    {
+      "term": "BRB",
+      "meaning": "Be Right Back — 马上回来",
+      "category": "abbreviations"
+    },
+    {
+      "term": "LOL",
+      "meaning": "Laugh Out Loud — 笑",
+      "category": "abbreviations"
+    },
+    {
+      "term": "OMG",
+      "meaning": "Oh My God — 我的天",
+      "category": "abbreviations"
+    },
+    {
+      "term": "WTF",
+      "meaning": "What The F*** — 什么鬼",
+      "category": "abbreviations"
+    },
+    {
+      "term": "LFG",
+      "meaning": "Looking For Group — 找队伍",
+      "category": "abbreviations"
+    },
+    {
+      "term": "LFT",
+      "meaning": "Looking For Team — 找战队",
+      "category": "abbreviations"
+    },
+    {
+      "term": "MVP",
+      "meaning": "Most Valuable Player — 最有价值玩家",
+      "category": "abbreviations"
+    },
+    {
+      "term": "POV",
+      "meaning": "Point of View — 视角",
+      "category": "abbreviations"
+    },
+    {
+      "term": "VOD",
+      "meaning": "Video on Demand — 录像",
+      "category": "abbreviations"
+    },
+    {
+      "term": "C",
+      "meaning": "Ability 1 (C key) — C技能",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Q",
+      "meaning": "Ability 2 (Q key) — Q技能",
+      "category": "abbreviations"
+    },
+    {
+      "term": "E",
+      "meaning": "Ability 3 (E key) — E技能",
+      "category": "abbreviations"
+    },
+    {
+      "term": "X",
+      "meaning": "Ultimate (X key) — X技能（终极技能）",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Flash",
+      "meaning": "Flashbang — 闪光弹",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Smoke",
+      "meaning": "Smoke Grenade — 烟雾弹",
+      "category": "abbreviations"
+    },
+    {
+      "term": "Molly",
+      "meaning": "Molotov (incendiary) — 燃烧弹",
+      "category": "abbreviations"
+    },
+    {
+      "term": "LOS",
+      "meaning": "Line of Sight — 视线",
+      "category": "abbreviations"
+    },
+    {
+      "term": "TTK",
+      "meaning": "Time to Kill — 击杀时间",
+      "category": "abbreviations"
+    },
+    {
+      "term": "DPS",
+      "meaning": "Damage per Second — 每秒伤害",
+      "category": "abbreviations"
+    },
+    {
+      "term": "HP",
+      "meaning": "Health Points — 生命值",
+      "category": "abbreviations"
+    },
+    {
+      "term": "AoE",
+      "meaning": "Area of Effect — 范围效果",
+      "category": "abbreviations"
+    },
+    {
+      "term": "CC",
+      "meaning": "Crowd Control — 控制技能",
+      "category": "abbreviations"
+    },
+    {
+      "term": "CD",
+      "meaning": "Cooldown — 冷却时间",
+      "category": "abbreviations"
+    },
+    {
+      "term": "KDA",
+      "meaning": "Kill/Death/Assist — 战损比",
+      "category": "abbreviations"
+    },
+    {
+      "term": "ADR",
+      "meaning": "Average Damage per Round — 场均伤害",
+      "category": "abbreviations"
+    },
+    {
+      "term": "ACS",
+      "meaning": "Average Combat Score — 平均战斗评分",
+      "category": "abbreviations"
+    },
+    {
+      "term": "HSP",
+      "meaning": "Headshot Percentage — 爆头率",
+      "category": "abbreviations"
+    },
+    {
+      "term": "FB",
+      "meaning": "First Blood — 第一滴血",
+      "category": "abbreviations"
+    },
+    {
+      "term": "盖克",
+      "meaning": "角色 Gekko，发起者，能召唤宠物伙伴",
+      "category": "agents",
+      "source": "bilibili"
+    },
+    {
+      "term": "皮蛋",
+      "meaning": "Gekko 的宠物伙伴之一，粉丝昵称",
+      "category": "agents",
+      "source": "bilibili"
+    },
+    {
+      "term": "鲨鲨",
+      "meaning": "Gekko 的鲨鱼技能，可造成范围伤害",
+      "category": "weapons",
+      "source": "bilibili"
+    },
+    {
+      "term": "纳米炸弹",
+      "meaning": "Killjoy 的纳米蜂群手雷，造成持续伤害",
+      "category": "weapons",
+      "source": "bilibili"
+    },
+    {
+      "term": "亚海悬城",
+      "meaning": "地图 Ascent，以开放式庭院和可关闭门为特色",
+      "category": "maps",
+      "source": "bilibili"
+    },
+    {
+      "term": "残局",
+      "meaning": "双方人数不对等时的战术局面，往往需要个人能力",
+      "category": "tactics",
+      "source": "bilibili"
+    },
+    {
+      "term": "一打九",
+      "meaning": "极度夸张的劣势，指1v9不可能完成的任务",
+      "category": "tactics",
+      "source": "bilibili"
+    },
+    {
+      "term": "翻盘",
+      "meaning": "从大比分落后逆转取胜，如3-11翻盘",
+      "category": "tactics",
+      "source": "bilibili"
+    },
+    {
+      "term": "3-11",
+      "meaning": "特指 FNC 在 3-11 落后时翻盘夺冠的经典比赛",
+      "category": "tactics",
+      "source": "bilibili"
+    },
+    {
+      "term": "前方高能",
+      "meaning": "弹幕预警，提示即将出现精彩内容",
+      "category": "comms",
+      "source": "bilibili"
+    },
+    {
+      "term": "MVP凯歌",
+      "meaning": "获得 MVP 后播放的专属音乐",
+      "category": "comms",
+      "source": "bilibili"
+    },
+    {
+      "term": "Why!",
+      "meaning": "选手在极限操作或关键时刻的激情呐喊",
+      "category": "comms",
+      "source": "bilibili"
+    },
+    {
+      "term": "清屏",
+      "meaning": "弹幕突然大量减少或消失",
+      "category": "comms",
+      "source": "bilibili"
+    },
+    {
+      "term": "检测到作弊者，比赛终止",
+      "meaning": "游戏反作弊系统检测到外挂时的语音提示",
+      "category": "comms",
+      "source": "bilibili"
+    },
+    {
+      "term": "朋友开黑",
+      "meaning": "和朋友一起组队玩游戏",
+      "category": "social",
+      "source": "bilibili"
+    },
+    {
+      "term": "最高配置",
+      "meaning": "指朋友是游戏体验的最佳配置，源自“朋友才是游戏的最高配置”",
+      "category": "social",
+      "source": "bilibili"
+    },
+    {
+      "term": "朋友才是游戏的最高配置",
+      "meaning": "强调朋友一起玩的重要性，比硬件配置更重要",
+      "category": "social",
+      "source": "bilibili"
+    },
+    {
+      "term": "EDG",
+      "meaning": "战队 Edward Gaming，CN 赛区强队",
+      "category": "abbreviations",
+      "source": "bilibili"
+    },
+    {
+      "term": "zmjjkk",
+      "meaning": "选手 ID，郑永康（康康）",
+      "category": "abbreviations",
+      "source": "bilibili"
+    },
+    {
+      "term": "whzy",
+      "meaning": "选手 ID，王昊哲",
+      "category": "abbreviations",
+      "source": "bilibili"
+    },
+    {
+      "term": "康康",
+      "meaning": "选手 ZmjjKK 的昵称",
+      "category": "abbreviations",
+      "source": "bilibili"
+    },
+    {
+      "term": "四重战神",
+      "meaning": "源自漫画《刃牙》的梗，形容战斗力爆表的状态",
+      "category": "memes",
+      "source": "bilibili"
+    },
+    {
+      "term": "塞拉斯来偷瓦的主题曲了",
+      "meaning": "英雄联盟角色塞拉斯能偷取技能，调侃主题曲被挪用或借鉴",
+      "category": "memes",
+      "source": "bilibili"
+    },
+    {
+      "term": "神中神",
+      "meaning": "形容内容极其出色，超越神作",
+      "category": "memes",
+      "source": "bilibili"
+    },
+    {
+      "term": "从未如此美妙的开局",
+      "meaning": "出自 Dota2 解说经典台词，用于调侃完美开局",
+      "category": "memes",
+      "source": "bilibili"
+    },
+    {
+      "term": "拳头公司是一家音乐公司",
+      "meaning": "调侃拳头游戏音乐制作精良，甚至比游戏本身更出名",
+      "category": "memes",
+      "source": "bilibili"
+    }
+  ]
+}

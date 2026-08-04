@@ -3,7 +3,13 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from scoped_memory.embeddings.hashing import HashingEmbeddingProvider
-from scoped_memory.models import MemoryCandidate, MemoryScope
+from scoped_memory.models import (
+    MemoryCandidate,
+    MemoryScope,
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredToxicPhrase,
+)
 from scoped_memory.reranking.local import LocalLexicalReranker
 from scoped_memory.retrieval.models import RetrievalQuery
 from scoped_memory.retrieval.scoring import recency_score
@@ -39,6 +45,65 @@ def candidate(
 
 def store(repository, item, *, expires_at=None, updated_at=NOW):
     repository.upsert(item, now=updated_at, expires_at=expires_at)
+
+
+def knowledge(
+    knowledge_id: str,
+    *,
+    game_id: str = "valorant",
+    title: str,
+    content: str,
+) -> StoredGameKnowledge:
+    return StoredGameKnowledge(
+        game_id=game_id,
+        knowledge_id=knowledge_id,
+        category="游戏术语与黑话",
+        subcategory="经济术语",
+        title=title,
+        content=content,
+        source="test",
+        source_url=f"https://example.com/{knowledge_id}",
+        confidence=0.95,
+        importance=0.85,
+        created_at=NOW,
+        updated_at=NOW,
+        tags=("eco", "经济局"),
+    )
+
+
+def slang(
+    slang_id: str,
+    *,
+    term: str,
+    meaning: str,
+    game_id: str = "valorant",
+) -> StoredGameSlang:
+    return StoredGameSlang(
+        game_id=game_id,
+        slang_id=slang_id,
+        term=term,
+        meaning=meaning,
+        category="tactics",
+        category_label="战术/打法",
+        confidence=0.95,
+        importance=0.85,
+        created_at=NOW,
+        updated_at=NOW,
+        chinese_name="经济局",
+        tags=("eco", "经济局"),
+    )
+
+
+def toxic_phrase(phrase_id: str, phrase: str) -> StoredToxicPhrase:
+    return StoredToxicPhrase(
+        phrase_id=phrase_id,
+        phrase=phrase,
+        intensity=0.9,
+        source_url="https://tieba.baidu.com/p/test",
+        created_at=NOW,
+        updated_at=NOW,
+        tags=("送人头", "嘴硬"),
+    )
 
 
 @pytest.mark.asyncio
@@ -216,3 +281,207 @@ async def test_prompt_context_preserves_scope_identity_and_actor_instruction():
     assert '"game_id":"cod"' in result.context
     assert '"teammate_id":250' in result.context
     assert "never swap who did what" in result.context
+
+
+@pytest.mark.asyncio
+async def test_game_knowledge_is_shared_game_filtered_and_returns_one_hit():
+    repository = InMemoryMemoryRepository()
+    repository.upsert_game_knowledge(
+        knowledge(
+            "eco",
+            title="What does eco mean?",
+            content="An eco round saves credits and usually avoids full purchases.",
+        )
+    )
+    repository.upsert_game_knowledge(
+        knowledge(
+            "crosshair",
+            title="Crosshair settings",
+            content="Configure the crosshair for visibility.",
+        )
+    )
+    repository.upsert_game_knowledge(
+        knowledge(
+            "cod-only",
+            game_id="cod",
+            title="COD economy",
+            content="This belongs to another game.",
+        )
+    )
+    service = MemoryRetrievalService(
+        repository=repository,
+        embedder=HashingEmbeddingProvider(),
+        reranker=LocalLexicalReranker(),
+    )
+
+    first_user = await service.retrieve(
+        RetrievalQuery(
+            user_id=105,
+            text="What is an eco economy save round?",
+            game_id="valorant",
+            min_score=1,
+        ),
+        at=NOW,
+    )
+    second_user = await service.retrieve(
+        RetrievalQuery(
+            user_id=999,
+            text="What is an eco economy save round?",
+            game_id="valorant",
+            min_score=1,
+        ),
+        at=NOW,
+    )
+
+    assert first_user.hits == ()
+    assert first_user.game_knowledge_eligible_count == 2
+    assert first_user.game_knowledge_semantic_candidate_count == 2
+    assert first_user.game_knowledge_hit is not None
+    assert first_user.game_knowledge_hit.knowledge.knowledge_id == "eco"
+    assert second_user.game_knowledge_hit is not None
+    assert second_user.game_knowledge_hit.knowledge.knowledge_id == "eco"
+    assert '"record_type":"game_knowledge"' in first_user.context
+    assert "cod-only" not in first_user.context
+
+
+@pytest.mark.asyncio
+async def test_game_knowledge_requires_game_context():
+    repository = InMemoryMemoryRepository()
+    repository.upsert_game_knowledge(
+        knowledge(
+            "eco",
+            title="Eco round",
+            content="Save credits for the next round.",
+        )
+    )
+    service = MemoryRetrievalService(
+        repository=repository,
+        embedder=HashingEmbeddingProvider(),
+        reranker=LocalLexicalReranker(),
+    )
+
+    result = await service.retrieve(
+        RetrievalQuery(user_id=105, text="eco"),
+        at=NOW,
+    )
+
+    assert result.game_knowledge_hit is None
+    assert result.game_knowledge_eligible_count == 0
+
+
+@pytest.mark.asyncio
+async def test_three_retrieval_lanes_are_ranked_in_parallel_and_combined():
+    repository = InMemoryMemoryRepository()
+    store(
+        repository,
+        candidate(
+            MemoryScope.USER_GAME,
+            "economy_preference",
+            game_id="valorant",
+            content="User prefers saving credits during low-buy rounds.",
+        ),
+    )
+    repository.upsert_game_knowledge(
+        knowledge(
+            "economy-guide",
+            title="VALORANT economy guide",
+            content="Manage credits across rounds to afford a full purchase.",
+        )
+    )
+    repository.upsert_game_slang(
+        slang(
+            "slang-eco",
+            term="eco",
+            meaning="An economy round where the team saves credits.",
+        )
+    )
+    repository.upsert_game_slang(
+        slang(
+            "slang-crosshair",
+            term="crosshair",
+            meaning="The aiming reticle in the center of the screen.",
+        )
+    )
+    service = MemoryRetrievalService(
+        repository=repository,
+        embedder=HashingEmbeddingProvider(),
+        reranker=LocalLexicalReranker(),
+    )
+
+    result = await service.retrieve(
+        RetrievalQuery(
+            user_id=105,
+            text="What does eco mean and should I save credits?",
+            game_id="valorant",
+            min_score=0,
+        ),
+        at=NOW,
+    )
+
+    assert len(result.hits) == 1
+    assert result.game_knowledge_hit is not None
+    assert result.game_knowledge_hit.knowledge.knowledge_id == "economy-guide"
+    assert result.game_slang_hit is not None
+    assert result.game_slang_hit.slang.slang_id == "slang-eco"
+    assert result.game_slang_eligible_count == 2
+    assert result.game_slang_semantic_candidate_count == 2
+    assert '"record_type":"memory"' in result.context
+    assert '"record_type":"game_knowledge"' in result.context
+    assert '"record_type":"game_slang"' in result.context
+
+    other_user = await service.retrieve(
+        RetrievalQuery(
+            user_id=999,
+            text="eco save credits",
+            game_id="valorant",
+        ),
+        at=NOW,
+    )
+    assert other_user.hits == ()
+    assert other_user.game_slang_hit is not None
+    assert other_user.game_slang_hit.slang.slang_id == "slang-eco"
+
+
+@pytest.mark.asyncio
+async def test_toxic_phrase_lane_is_gated_by_anger_or_explicit_request():
+    repository = InMemoryMemoryRepository()
+    repository.upsert_toxic_phrase(
+        toxic_phrase(
+            "toxic-1",
+            "菜就多练，别他妈一边送一边嘴硬。",
+        )
+    )
+    repository.upsert_toxic_phrase(
+        toxic_phrase(
+            "toxic-2",
+            "打成这样还甩锅，你是真会给队友添堵。",
+        )
+    )
+    service = MemoryRetrievalService(
+        repository=repository,
+        embedder=HashingEmbeddingProvider(),
+        reranker=LocalLexicalReranker(),
+    )
+
+    neutral = await service.retrieve(
+        RetrievalQuery(user_id=105, text="How should I hold this angle?"),
+        at=NOW,
+    )
+    explicit = await service.retrieve(
+        RetrievalQuery(user_id=105, text="用脏话骂他，说他一直送人头"),
+        at=NOW,
+    )
+
+    assert neutral.toxic_phrase_hit is None
+    assert neutral.toxic_phrase_hits == ()
+    assert neutral.toxic_phrase_eligible_count == 0
+    assert explicit.explicit_toxic_request
+    assert explicit.toxic_phrase_hit is not None
+    assert explicit.toxic_phrase_hit.phrase.phrase_id == "toxic-1"
+    assert [item.phrase.phrase_id for item in explicit.toxic_phrase_hits] == [
+        "toxic-1",
+        "toxic-2",
+    ]
+    assert explicit.toxic_phrase_eligible_count == 2
+    assert explicit.toxic_phrase_semantic_candidate_count == 0
+    assert explicit.context.count('"record_type":"toxic_phrase"') == 2

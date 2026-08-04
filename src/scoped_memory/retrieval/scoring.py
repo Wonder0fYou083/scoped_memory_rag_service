@@ -3,7 +3,13 @@ from __future__ import annotations
 import math
 from datetime import datetime
 
-from scoped_memory.models import MemoryScope, StoredMemory
+from scoped_memory.models import (
+    MemoryScope,
+    StoredGameKnowledge,
+    StoredGameSlang,
+    StoredMemory,
+    StoredToxicPhrase,
+)
 
 
 SCOPE_SPECIFICITY = {
@@ -33,7 +39,7 @@ def normalized_cosine(left: tuple[float, ...], right: tuple[float, ...]) -> floa
 
 
 def recency_score(
-    memory: StoredMemory,
+    memory: StoredMemory | StoredGameKnowledge | StoredGameSlang | StoredToxicPhrase,
     *,
     at: datetime,
     half_life_days: float,
