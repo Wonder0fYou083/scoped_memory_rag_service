@@ -360,10 +360,16 @@ async def main() -> None:
         )
     finally:
         connection.close()
+    repository = SQLiteMemoryRepository(args.database)
+    try:
+        knowledge_key_count, _ = repository.rebuild_key_indexes()
+    finally:
+        repository.close()
     print(
         f"Imported {len(items)} rows into game_knowledge for game_id={args.game_id}; "
         f"embedding_model={embedding_model or 'none'}, generated={generated_count}, "
-        f"reused={len(items) - generated_count}, removed_legacy_memories={removed}."
+        f"reused={len(items) - generated_count}, removed_legacy_memories={removed}, "
+        f"knowledge_keys={knowledge_key_count}."
     )
 
 

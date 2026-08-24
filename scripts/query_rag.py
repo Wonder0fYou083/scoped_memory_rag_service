@@ -40,8 +40,13 @@ def parse_args() -> argparse.Namespace:
 
 def scores(hit) -> dict[str, float]:
     output = {
-        "embedding_similarity": round(hit.embedding_similarity, 6),
-        "rerank_score": round(hit.rerank_score, 6),
+        "embedding_similarity": (
+            round(hit.embedding_similarity, 6)
+            if hit.embedding_similarity is not None else None
+        ),
+        "rerank_score": (
+            round(hit.rerank_score, 6) if hit.rerank_score is not None else None
+        ),
         "combined_score": round(hit.combined_score, 6),
     }
     if hasattr(hit, "scope_score"):

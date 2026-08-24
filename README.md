@@ -4,8 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 A deployable long-term memory service for conversational and voice agents.
 DeepSeek extracts durable facts after a session; trusted metadata applies user,
-game, and teammate scope; Qwen embedding/reranking retrieves safe context for a
-future agent turn.
+game, and teammate scope. Retrieval can run in the existing Qwen vector mode,
+a vector-free keyed mode, or shadow mode while the keyed path is evaluated.
 
 ```mermaid
 flowchart LR
@@ -37,13 +37,37 @@ and the [evaluation methodology](docs/EVALUATION.md) for the detailed reasoning.
 3. The service validates evidence and resolves IDs from session metadata.
 4. Confidence/importance policy discards weak or transient facts.
 5. Deterministic aliases canonicalize slots and values.
-6. `text-embedding-v4` embeds accepted memories.
+6. `text-embedding-v4` embeds accepted memories while vector rollback remains
+   enabled. Keyed reads do not consume those embeddings.
 7. PostgreSQL performs a transactional slot-upsert using identity
    `(user_id, scope, slot, game_id, teammate_id)` while preserving the original
    `memory_id` and `created_at` on updates. SQLite remains available for local
    development.
 
 ### Read path
+
+`SCOPED_MEMORY_RETRIEVAL_MODE` selects `vector`, `shadow`, or `keyed`.
+`shadow` is the rollout default: the vector result remains authoritative and a
+sample of calls runs keyed retrieval concurrently for latency/agreement metrics.
+
+The keyed hot path is:
+
+1. Normalize the query and run deterministic slot/scope rules, followed by a
+   local ONNX classifier only when rules and indexes do not resolve the query.
+2. Look up personal memory by exact logical key
+   `(user_id, scope, slot, game_id, teammate_id)`. More specific compatible
+   scope wins: teammate-game, teammate-global, user-game, then user-global.
+3. Query precomputed normalized-key indexes for game knowledge and slang.
+4. On an unresolved personal query, return at most five already eligible
+   memories. A high-confidence classifier result may store a per-user
+   query-hash-to-slot alias; a read never creates or changes durable memory.
+5. Format prompt context without embedding, cosine scanning, or remote reranking.
+
+Named teammate routing uses trusted session participants. A display name or
+`speaker_ref` found in the query narrows teammate keys; user, game, teammate,
+expiry, and token-bound identity checks remain hard filters.
+
+The vector rollback path is:
 
 1. Hard filters enforce token-bound user identity, expiration, game, and teammate
    compatibility.
@@ -97,6 +121,8 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 scoped-memory-api serve
 ```
+
+Install `.[dev,router]` instead when loading the ONNX classifier locally.
 
 The CLI automatically loads the project `.env`. OpenAPI is available at `/docs`.
 
@@ -269,8 +295,8 @@ scoped-memory-api issue-token --user-id 105 --scope memory:read
 PostgreSQL migrations are packaged SQL files tracked in `schema_migrations`;
 SQLite schema changes use `PRAGMA user_version`. Request logs are JSON and
 include request IDs, status, and latency. `/metrics` exposes request counters,
-latency totals, and reranker fallback counts. Rate limiting defaults to 600
-requests per minute per authenticated principal.
+retrieval mode/route/stage latency totals, and reranker fallback counts. Rate
+limiting defaults to 600 requests per minute per authenticated principal.
 
 ## Configuration
 
@@ -292,11 +318,40 @@ requests per minute per authenticated principal.
 | `SCOPED_MEMORY_HALF_LIFE_DAYS` | `30` | Recency half-life |
 | `SCOPED_MEMORY_ALLOW_RERANK_FALLBACK` | `true` | Use cosine if Qwen rerank fails |
 | `SCOPED_MEMORY_OFFLINE` | `false` | Local retrieval providers for development |
+| `SCOPED_MEMORY_RETRIEVAL_MODE` | `shadow` | `vector`, `shadow`, or vector-free `keyed` |
+| `SCOPED_MEMORY_ROUTER_MODEL_PATH` | unset | Pinned local ONNX router directory; required by `keyed` mode |
+| `SCOPED_MEMORY_ROUTER_CONFIDENCE` | `0.85` | Minimum classifier confidence and alias-learning threshold |
+| `SCOPED_MEMORY_ROUTER_TIMEOUT_MS` | `100` | Hard classifier deadline before safe fallback |
+| `SCOPED_MEMORY_KEYED_FALLBACK_CAP` | `5` | Maximum eligible personal memories on a route miss |
+| `SCOPED_MEMORY_SHADOW_SAMPLE_RATE` | `0.10` | Fraction of shadow requests compared with keyed retrieval |
+
+### Install the local router
+
+The model is a pinned external deployment asset rather than a repository binary.
+Its archive must contain `manifest.json`, `model.onnx`, and `tokenizer.json`; the
+manifest contract is shown in
+[`docs/router-manifest.example.json`](docs/router-manifest.example.json). Install
+and verify it explicitly:
+
+```bash
+python scripts/install_router_model.py \
+  --url https://artifacts.example.com/scoped-memory-router.zip \
+  --sha256 <archive-sha256> \
+  --output /opt/scoped-memory/router
+export SCOPED_MEMORY_ROUTER_MODEL_PATH=/opt/scoped-memory/router
+```
+
+For Docker, provide `ROUTER_MODEL_URL` and `ROUTER_ARCHIVE_SHA256` as Compose
+build arguments and set `SCOPED_MEMORY_ROUTER_MODEL_PATH` to
+`/opt/scoped-memory/router`. Both the archive checksum and the model checksum in
+its manifest are verified before the service loads the classifier.
 
 ## Validation
 
 ```bash
 pytest -q
+python benchmark/run_keyed_benchmark.py
+python benchmark/run_keyed_corpus_benchmark.py
 python benchmark/run_benchmark.py --users 100
 python benchmark/run_eval.py --live
 python benchmark/run_scientific_eval.py
@@ -313,6 +368,15 @@ The deterministic 900-memory baseline is recorded in
 `benchmark/results/offline_latest.json`. The multilingual/adversarial dataset is
 `benchmark/data/eval_cases.json`; use `--live` to measure actual Qwen quality and
 network latency.
+
+The keyed personal benchmark covers 100 scoped queries and must report Recall@1
+of 1.0, zero forbidden-scope hits, and warm p95 below 100 ms. The corpus benchmark
+uses a read-only backup into a temporary database and checks every stored title
+and slang term. On the current local runs, personal p95 was 0.41 ms; the 388
+knowledge and 1,024 slang queries achieved Recall@1 of 1.0 and 0.995 with 14.4 ms
+p95. The corpus sweep validates exact/index keys, not paraphrase generalization.
+These are local snapshots, not a production SLA; validate p95 and shadow quality
+on deployment traffic before switching from `shadow` to `keyed`.
 
 The checked live Qwen evaluation in `benchmark/results/live_eval_latest.json`
 achieved Recall@1/3 of 1.0, abstention accuracy of 1.0, zero forbidden hits, and

@@ -17,6 +17,11 @@ from scoped_memory.models import (
     StoredToxicPhrase,
     StoredMemory,
 )
+from scoped_memory.retrieval.keying import knowledge_index_keys, slang_index_keys
+from scoped_memory.storage.base import (
+    IndexedGameKnowledgeMatch,
+    IndexedGameSlangMatch,
+)
 
 
 class InMemoryMemoryRepository:
@@ -27,6 +32,7 @@ class InMemoryMemoryRepository:
         self._toxic_phrases: dict[str, StoredToxicPhrase] = {}
         self._sessions: dict[tuple[int, str], ManagedConversationSession] = {}
         self._events: dict[tuple[int, str], list[ConversationEvent]] = {}
+        self._slot_aliases: dict[tuple[int, str], dict[str, float]] = {}
         self._lock = RLock()
 
     def upsert(
@@ -76,6 +82,42 @@ class InMemoryMemoryRepository:
     def get(self, key: MemoryKey) -> StoredMemory | None:
         return self._memories.get(key)
 
+    def get_active_by_keys(
+        self, *, keys: tuple[MemoryKey, ...], at: datetime
+    ) -> list[StoredMemory]:
+        return [
+            memory
+            for key in keys
+            for memory in [self._memories.get(key)]
+            if memory is not None and not memory.is_expired(at)
+        ]
+
+    def get_slot_aliases(
+        self, *, user_id: int, query_hash: str
+    ) -> tuple[str, ...]:
+        aliases = self._slot_aliases.get((user_id, query_hash), {})
+        return tuple(
+            slot
+            for slot, _ in sorted(
+                aliases.items(), key=lambda item: (-item[1], item[0])
+            )
+        )
+
+    def upsert_slot_alias(
+        self,
+        *,
+        user_id: int,
+        query_hash: str,
+        slot: str,
+        confidence: float,
+        now: datetime,
+    ) -> None:
+        del now
+        if user_id <= 0 or not query_hash or not slot:
+            raise ValueError("invalid slot alias")
+        aliases = self._slot_aliases.setdefault((user_id, query_hash), {})
+        aliases[slot] = max(confidence, aliases.get(slot, 0.0))
+
     def list_active(
         self,
         *,
@@ -113,6 +155,34 @@ class InMemoryMemoryRepository:
             if stored_game_id == game_id
         ]
 
+    def search_game_knowledge_keys(
+        self, *, game_id: str, keys: tuple[str, ...], limit: int
+    ) -> list[IndexedGameKnowledgeMatch]:
+        requested = set(keys)
+        matches = []
+        for knowledge in self.list_game_knowledge(game_id=game_id):
+            indexed = [item for item in knowledge_index_keys(knowledge) if item.value in requested]
+            if indexed:
+                best = max(indexed, key=lambda item: item.priority)
+                matches.append(
+                    IndexedGameKnowledgeMatch(
+                        knowledge=knowledge,
+                        priority=best.priority,
+                        matched_key_count=len(indexed),
+                        match_type=best.source,
+                    )
+                )
+        matches.sort(
+            key=lambda item: (
+                -item.priority,
+                -item.matched_key_count,
+                -item.knowledge.importance,
+                -item.knowledge.confidence,
+                item.knowledge.knowledge_id,
+            )
+        )
+        return matches[:limit]
+
     def upsert_game_slang(self, slang: StoredGameSlang) -> StoredGameSlang:
         self._game_slang[(slang.game_id, slang.slang_id)] = slang
         return slang
@@ -125,6 +195,34 @@ class InMemoryMemoryRepository:
             for (stored_game_id, _), slang in self._game_slang.items()
             if stored_game_id == game_id
         ]
+
+    def search_game_slang_keys(
+        self, *, game_id: str, keys: tuple[str, ...], limit: int
+    ) -> list[IndexedGameSlangMatch]:
+        requested = set(keys)
+        matches = []
+        for slang in self.list_game_slang(game_id=game_id):
+            indexed = [item for item in slang_index_keys(slang) if item.value in requested]
+            if indexed:
+                best = max(indexed, key=lambda item: item.priority)
+                matches.append(
+                    IndexedGameSlangMatch(
+                        slang=slang,
+                        priority=best.priority,
+                        matched_key_count=len(indexed),
+                        match_type=best.source,
+                    )
+                )
+        matches.sort(
+            key=lambda item: (
+                -item.priority,
+                -item.matched_key_count,
+                -item.slang.importance,
+                -item.slang.confidence,
+                item.slang.slang_id,
+            )
+        )
+        return matches[:limit]
 
     def upsert_toxic_phrase(self, phrase: StoredToxicPhrase) -> StoredToxicPhrase:
         self._toxic_phrases[phrase.phrase_id] = phrase
@@ -154,6 +252,9 @@ class InMemoryMemoryRepository:
         keys = [key for key in self._memories if key.user_id == user_id]
         for key in keys:
             del self._memories[key]
+        alias_keys = [key for key in self._slot_aliases if key[0] == user_id]
+        for key in alias_keys:
+            del self._slot_aliases[key]
         return len(keys)
 
     def update_embedding(

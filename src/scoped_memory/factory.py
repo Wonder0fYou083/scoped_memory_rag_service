@@ -10,6 +10,11 @@ from scoped_memory.policies.selective import SelectiveMemoryPolicy
 from scoped_memory.reranking.local import LocalLexicalReranker
 from scoped_memory.reranking.qwen import QwenReranker
 from scoped_memory.retrieval.service import MemoryRetrievalService
+from scoped_memory.retrieval.keyed_service import (
+    KeyedMemoryRetrievalService,
+    RetrievalModeService,
+)
+from scoped_memory.retrieval.router import OnnxQueryRouter
 from scoped_memory.service import SessionMemoryService
 from scoped_memory.storage.sqlite import SQLiteMemoryRepository
 from scoped_memory.storage.postgres import PostgresMemoryRepository
@@ -23,7 +28,7 @@ from scoped_memory.lifecycle import MemoryLifecycleService
 @dataclass(slots=True)
 class ServiceContainer:
     memory: SessionMemoryService
-    retrieval: MemoryRetrievalService
+    retrieval: RetrievalModeService
     repository: MemoryRepository
     api_key: str | None = None
     mode: str = "production"
@@ -64,7 +69,7 @@ def build_services(settings: Settings | None = None) -> ServiceContainer:
         repository=repository,
         embedder=embedder,
     )
-    retrieval = MemoryRetrievalService(
+    vector_retrieval = MemoryRetrievalService(
         repository=repository,
         embedder=embedder,
         reranker=reranker,
@@ -72,13 +77,36 @@ def build_services(settings: Settings | None = None) -> ServiceContainer:
         anger_threshold=settings.anger_threshold,
         allow_reranker_fallback=settings.allow_reranker_fallback,
     )
+    classifier = (
+        OnnxQueryRouter(
+            settings.router_model_path,
+            confidence_threshold=settings.router_confidence_threshold,
+        )
+        if settings.router_model_path is not None
+        else None
+    )
+    keyed_retrieval = KeyedMemoryRetrievalService(
+        repository=repository,
+        classifier=classifier,
+        classifier_timeout_ms=settings.router_timeout_ms,
+        alias_confidence_threshold=settings.router_confidence_threshold,
+        fallback_cap=settings.keyed_fallback_cap,
+        half_life_days=settings.retrieval_half_life_days,
+        anger_threshold=settings.anger_threshold,
+    )
+    retrieval = RetrievalModeService(
+        mode=settings.retrieval_mode,
+        vector=vector_retrieval,
+        keyed=keyed_retrieval,
+        shadow_sample_rate=settings.shadow_sample_rate,
+    )
     lifecycle = MemoryLifecycleService(repository=repository, embedder=embedder)
     return ServiceContainer(
         memory=memory,
         retrieval=retrieval,
         repository=repository,
         api_key=settings.api_key,
-        mode=mode,
+        mode=f"{mode}:{settings.retrieval_mode}",
         token_service=(
             TokenService(
                 secret=settings.jwt_secret,

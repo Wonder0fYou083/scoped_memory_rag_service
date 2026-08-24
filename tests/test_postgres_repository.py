@@ -69,6 +69,18 @@ def test_postgres_pgvector_scope_filter_and_slot_upsert():
     assert allowed.eligible_count == 1
     assert allowed.matches[0].memory.memory_id == updated.memory_id
     assert allowed.matches[0].similarity == pytest.approx(1.0)
+    exact = repository.get_active_by_keys(keys=(updated.key,), at=now)
+    assert [item.memory_id for item in exact] == [updated.memory_id]
+    repository.upsert_slot_alias(
+        user_id=user_id,
+        query_hash="query-hash",
+        slot="preferred_role",
+        confidence=0.98,
+        now=now,
+    )
+    assert repository.get_slot_aliases(
+        user_id=user_id, query_hash="query-hash"
+    ) == ("preferred_role",)
     repository.delete_user_data(user_id=user_id)
     repository.close()
 

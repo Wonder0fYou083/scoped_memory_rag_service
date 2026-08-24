@@ -103,7 +103,7 @@ def test_sqlite_schema_version_lifecycle_and_backup(tmp_path):
 
     connection = sqlite3.connect(backup_path)
     try:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
         assert connection.execute("SELECT COUNT(*) FROM memories").fetchone()[0] == 1
         columns = {
             row[1]

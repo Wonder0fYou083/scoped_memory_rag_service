@@ -22,6 +22,7 @@ from scoped_memory.models import (
     StoredToxicPhrase,
     StoredMemory,
 )
+from scoped_memory.retrieval.keying import knowledge_index_keys, slang_index_keys
 from scoped_memory.storage.base import (
     GameKnowledgeSemanticMatch,
     GameKnowledgeSemanticSearchResult,
@@ -31,6 +32,8 @@ from scoped_memory.storage.base import (
     SemanticSearchResult,
     ToxicPhraseSemanticMatch,
     ToxicPhraseSemanticSearchResult,
+    IndexedGameKnowledgeMatch,
+    IndexedGameSlangMatch,
 )
 
 
@@ -38,6 +41,14 @@ MEMORY_COLUMNS = """
 memory_id, user_id, scope, slot, game_id, teammate_id, value, content,
 confidence, importance, source_event_ids, created_at, updated_at, expires_at,
 embedding::text AS embedding_text, embedding_model
+"""
+
+KEYED_MEMORY_COLUMNS = """
+memory.memory_id, memory.user_id, memory.scope, memory.slot, memory.game_id,
+memory.teammate_id, memory.value, memory.content, memory.confidence,
+memory.importance, memory.source_event_ids, memory.created_at, memory.updated_at,
+memory.expires_at, memory.embedding::text AS embedding_text,
+memory.embedding_model
 """
 
 GAME_KNOWLEDGE_COLUMNS = """
@@ -56,6 +67,23 @@ embedding::text AS embedding_text, embedding_model
 TOXIC_PHRASE_COLUMNS = """
 phrase_id, phrase, intensity, tags, source_url, created_at, updated_at,
 embedding::text AS embedding_text, embedding_model
+"""
+
+KEYED_KNOWLEDGE_COLUMNS = """
+knowledge.game_id, knowledge.knowledge_id, knowledge.category,
+knowledge.subcategory, knowledge.title, knowledge.content, knowledge.source,
+knowledge.source_url, knowledge.author, knowledge.publish_date, knowledge.tags,
+knowledge.classification_confidence, knowledge.importance,
+knowledge.classification_reason, knowledge.created_at, knowledge.updated_at,
+knowledge.embedding::text AS embedding_text, knowledge.embedding_model
+"""
+
+KEYED_SLANG_COLUMNS = """
+slang.game_id, slang.slang_id, slang.term, slang.meaning, slang.category,
+slang.category_label, slang.chinese_name, slang.map_name, slang.source,
+slang.tags, slang.confidence, slang.importance, slang.created_at,
+slang.updated_at, slang.embedding::text AS embedding_text,
+slang.embedding_model
 """
 
 
@@ -104,6 +132,7 @@ class PostgresMemoryRepository:
         try:
             self._migrate()
             self._validate_vector_dimensions()
+            self._ensure_key_indexes()
         except Exception:
             self._pool.close()
             raise
@@ -227,6 +256,68 @@ class PostgresMemoryRepository:
             ).fetchone()
         return self._memory(row) if row else None
 
+    def get_active_by_keys(self, *, keys: tuple[MemoryKey, ...], at) -> list[StoredMemory]:
+        if not keys:
+            return []
+        user_ids = {key.user_id for key in keys}
+        if len(user_ids) != 1:
+            raise ValueError("all memory keys must belong to one user")
+        placeholders = ",".join("(%s,%s,%s,%s,%s,%s)" for _ in keys)
+        parameters: list[Any] = []
+        for ordinal, key in enumerate(keys):
+            parameters.extend(
+                (
+                    ordinal,
+                    key.user_id,
+                    key.scope.value,
+                    key.slot,
+                    key.game_id or "",
+                    key.teammate_id or 0,
+                )
+            )
+        parameters.append(at)
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"""WITH requested (
+                    ordinal, user_id, scope, slot, game_id, teammate_id
+                ) AS (VALUES {placeholders})
+                SELECT {KEYED_MEMORY_COLUMNS}
+                FROM requested JOIN memories AS memory
+                  ON memory.user_id=requested.user_id
+                 AND memory.scope=requested.scope
+                 AND memory.slot=requested.slot
+                 AND memory.game_id=requested.game_id
+                 AND memory.teammate_id=requested.teammate_id
+                WHERE memory.expires_at IS NULL OR memory.expires_at > %s
+                ORDER BY requested.ordinal""",
+                parameters,
+            ).fetchall()
+        return [self._memory(row) for row in rows]
+
+    def get_slot_aliases(self, *, user_id: int, query_hash: str) -> tuple[str, ...]:
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                """SELECT slot FROM memory_route_aliases
+                WHERE user_id=%s AND query_hash=%s
+                ORDER BY confidence DESC, slot""",
+                (user_id, query_hash),
+            ).fetchall()
+        return tuple(row["slot"] for row in rows)
+
+    def upsert_slot_alias(
+        self, *, user_id, query_hash, slot, confidence, now
+    ) -> None:
+        with self._pool.connection() as connection, connection.transaction():
+            connection.execute(
+                """INSERT INTO memory_route_aliases (
+                    user_id, query_hash, slot, confidence, created_at, updated_at
+                ) VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT (user_id, query_hash, slot) DO UPDATE SET
+                    confidence=greatest(memory_route_aliases.confidence, excluded.confidence),
+                    updated_at=excluded.updated_at""",
+                (user_id, query_hash, slot, confidence, now, now),
+            )
+
     def list_active(self, *, user_id: int, at) -> list[StoredMemory]:
         with self._pool.connection() as connection:
             rows = connection.execute(
@@ -256,6 +347,41 @@ class PostgresMemoryRepository:
             ).fetchall()
         return [self._game_knowledge(row) for row in rows]
 
+    def search_game_knowledge_keys(
+        self, *, game_id: str, keys: tuple[str, ...], limit: int
+    ) -> list[IndexedGameKnowledgeMatch]:
+        if not keys or limit <= 0:
+            return []
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"""WITH matched AS (
+                    SELECT knowledge_id, max(priority) AS match_priority,
+                           count(*) AS matched_key_count,
+                           (array_agg(source ORDER BY priority DESC))[1] AS match_type
+                    FROM game_knowledge_keys
+                    WHERE game_id=%s AND normalized_key=ANY(%s::text[])
+                    GROUP BY knowledge_id
+                )
+                SELECT {KEYED_KNOWLEDGE_COLUMNS}, matched.match_priority,
+                       matched.matched_key_count, matched.match_type
+                FROM matched JOIN game_knowledge AS knowledge
+                  ON knowledge.game_id=%s
+                 AND knowledge.knowledge_id=matched.knowledge_id
+                ORDER BY matched.match_priority DESC, matched.matched_key_count DESC,
+                         knowledge.importance DESC,
+                         knowledge.classification_confidence DESC,
+                         knowledge.knowledge_id
+                LIMIT %s""",
+                (game_id, list(keys), game_id, limit),
+            ).fetchall()
+        return [
+            IndexedGameKnowledgeMatch(
+                self._game_knowledge(row), int(row["match_priority"]),
+                int(row["matched_key_count"]), row["match_type"],
+            )
+            for row in rows
+        ]
+
     def list_game_slang(self, *, game_id: str) -> list[StoredGameSlang]:
         if not game_id.strip():
             raise ValueError("game_id cannot be empty")
@@ -264,6 +390,101 @@ class PostgresMemoryRepository:
                 f"""SELECT {GAME_SLANG_COLUMNS} FROM game_slang
                 WHERE game_id=%s ORDER BY updated_at DESC, slang_id""",
                 (game_id,),
+            ).fetchall()
+        return [self._game_slang(row) for row in rows]
+
+    def search_game_slang_keys(
+        self, *, game_id: str, keys: tuple[str, ...], limit: int
+    ) -> list[IndexedGameSlangMatch]:
+        if not keys or limit <= 0:
+            return []
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"""WITH matched AS (
+                    SELECT slang_id, max(priority) AS match_priority,
+                           count(*) AS matched_key_count,
+                           (array_agg(source ORDER BY priority DESC))[1] AS match_type
+                    FROM game_slang_keys
+                    WHERE game_id=%s AND normalized_key=ANY(%s::text[])
+                    GROUP BY slang_id
+                )
+                SELECT {KEYED_SLANG_COLUMNS}, matched.match_priority,
+                       matched.matched_key_count, matched.match_type
+                FROM matched JOIN game_slang AS slang
+                  ON slang.game_id=%s AND slang.slang_id=matched.slang_id
+                ORDER BY matched.match_priority DESC, matched.matched_key_count DESC,
+                         slang.importance DESC, slang.confidence DESC, slang.slang_id
+                LIMIT %s""",
+                (game_id, list(keys), game_id, limit),
+            ).fetchall()
+        return [
+            IndexedGameSlangMatch(
+                self._game_slang(row), int(row["match_priority"]),
+                int(row["matched_key_count"]), row["match_type"],
+            )
+            for row in rows
+        ]
+
+    def _ensure_key_indexes(self) -> None:
+        with self._pool.connection() as connection:
+            knowledge = connection.execute(
+                "SELECT count(*) AS count FROM game_knowledge"
+            ).fetchone()["count"]
+            knowledge_keys = connection.execute(
+                "SELECT count(*) AS count FROM game_knowledge_keys"
+            ).fetchone()["count"]
+            slang = connection.execute(
+                "SELECT count(*) AS count FROM game_slang"
+            ).fetchone()["count"]
+            slang_keys = connection.execute(
+                "SELECT count(*) AS count FROM game_slang_keys"
+            ).fetchone()["count"]
+        if (knowledge and not knowledge_keys) or (slang and not slang_keys):
+            self.rebuild_key_indexes()
+
+    def rebuild_key_indexes(self) -> tuple[int, int]:
+        knowledge = self.list_game_knowledge_for_all_games()
+        slang = self.list_game_slang_for_all_games()
+        knowledge_rows = [
+            (item.game_id, key.value, item.knowledge_id, key.source, key.priority)
+            for item in knowledge
+            for key in knowledge_index_keys(item)
+        ]
+        slang_rows = [
+            (item.game_id, key.value, item.slang_id, key.source, key.priority)
+            for item in slang
+            for key in slang_index_keys(item)
+        ]
+        with self._pool.connection() as connection, connection.transaction():
+            connection.execute("DELETE FROM game_knowledge_keys")
+            connection.execute("DELETE FROM game_slang_keys")
+            if knowledge_rows:
+                connection.executemany(
+                    """INSERT INTO game_knowledge_keys
+                    (game_id, normalized_key, knowledge_id, source, priority)
+                    VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
+                    knowledge_rows,
+                )
+            if slang_rows:
+                connection.executemany(
+                    """INSERT INTO game_slang_keys
+                    (game_id, normalized_key, slang_id, source, priority)
+                    VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
+                    slang_rows,
+                )
+        return len(knowledge_rows), len(slang_rows)
+
+    def list_game_knowledge_for_all_games(self) -> list[StoredGameKnowledge]:
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"SELECT {GAME_KNOWLEDGE_COLUMNS} FROM game_knowledge"
+            ).fetchall()
+        return [self._game_knowledge(row) for row in rows]
+
+    def list_game_slang_for_all_games(self) -> list[StoredGameSlang]:
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                f"SELECT {GAME_SLANG_COLUMNS} FROM game_slang"
             ).fetchall()
         return [self._game_slang(row) for row in rows]
 
@@ -296,9 +517,13 @@ class PostgresMemoryRepository:
 
     def delete_user(self, *, user_id: int) -> int:
         with self._pool.connection() as connection, connection.transaction():
-            return connection.execute(
+            count = connection.execute(
                 "DELETE FROM memories WHERE user_id=%s", (user_id,)
             ).rowcount
+            connection.execute(
+                "DELETE FROM memory_route_aliases WHERE user_id=%s", (user_id,)
+            )
+            return count
 
     def delete_user_data(self, *, user_id: int) -> tuple[int, int]:
         with self._pool.connection() as connection, connection.transaction():
@@ -308,6 +533,9 @@ class PostgresMemoryRepository:
             sessions = connection.execute(
                 "DELETE FROM conversation_sessions WHERE owner_user_id=%s", (user_id,)
             ).rowcount
+            connection.execute(
+                "DELETE FROM memory_route_aliases WHERE user_id=%s", (user_id,)
+            )
             return memories, sessions
 
     def update_embedding(

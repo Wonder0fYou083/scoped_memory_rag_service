@@ -19,6 +19,7 @@ from scoped_memory.models import (
 from scoped_memory.policies.selective import SelectiveMemoryPolicy
 from scoped_memory.reranking.local import LocalLexicalReranker
 from scoped_memory.retrieval.service import MemoryRetrievalService
+from scoped_memory.retrieval.keyed_service import KeyedMemoryRetrievalService
 from scoped_memory.service import SessionMemoryService
 from scoped_memory.storage.in_memory import InMemoryMemoryRepository
 from scoped_memory.security import TokenService
@@ -54,6 +55,7 @@ def make_app(
     with_game_knowledge=False,
     with_game_slang=False,
     with_toxic_phrase=False,
+    keyed=False,
 ):
     repository = InMemoryMemoryRepository()
     if with_game_knowledge:
@@ -120,10 +122,14 @@ def make_app(
         repository=repository,
         embedder=embedder,
     )
-    retrieval = MemoryRetrievalService(
-        repository=repository,
-        embedder=embedder,
-        reranker=LocalLexicalReranker(),
+    retrieval = (
+        KeyedMemoryRetrievalService(repository=repository)
+        if keyed
+        else MemoryRetrievalService(
+            repository=repository,
+            embedder=embedder,
+            reranker=LocalLexicalReranker(),
+        )
     )
     lifecycle = MemoryLifecycleService(repository=repository, embedder=embedder)
     return create_app(
@@ -163,6 +169,37 @@ def finalize_payload():
             }
         ],
     }
+
+
+@pytest.mark.asyncio
+async def test_keyed_api_preserves_context_shape_and_reports_keyed_scores():
+    app = make_app(
+        keyed=True,
+        with_game_knowledge=True,
+        with_game_slang=True,
+    )
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        finalized = await client.post(
+            "/v1/sessions/finalize",
+            headers={"Authorization": "Bearer test-secret"},
+            json=finalize_payload(),
+        )
+        assert finalized.status_code == 200
+        response = await client.post(
+            "/v1/memories/retrieve",
+            headers={"Authorization": "Bearer test-secret"},
+            json={"user_id": 105, "text": "Which role should I play?", "game_id": "cod"},
+        )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["hits"][0]["memory"]["slot"] == "preferred_role"
+    assert body["hits"][0]["scores"]["method"] == "keyed"
+    assert body["hits"][0]["scores"]["embedding_similarity"] is None
+    assert body["metrics"]["retrieval_mode"] == "keyed"
+    assert body["metrics"]["route_source"] == "rule"
+    assert "LONG-TERM MEMORY DATA" in body["context"]
 
 
 @pytest.mark.asyncio

@@ -15,7 +15,11 @@ services:
       - scoped-memory-postgres:/var/lib/postgresql/data
 
   scoped-memory:
-    build: .
+    build:
+      context: .
+      args:
+        ROUTER_MODEL_URL: ${ROUTER_MODEL_URL:-}
+        ROUTER_ARCHIVE_SHA256: ${ROUTER_ARCHIVE_SHA256:-}
     restart: unless-stopped
     env_file:
       - .env

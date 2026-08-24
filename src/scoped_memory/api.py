@@ -30,6 +30,7 @@ from scoped_memory.retrieval.models import (
     GameKnowledgeHit,
     GameSlangHit,
     RetrievalHit,
+    RetrievalParticipant,
     RetrievalQuery,
     ToxicPhraseHit,
 )
@@ -116,6 +117,7 @@ class RetrievalPayload(BaseModel):
     text: str = Field(min_length=1, max_length=8_000)
     game_id: str | None = Field(default=None, min_length=1, max_length=256)
     teammate_ids: list[int] = Field(default_factory=list, max_length=100)
+    participants: list[ParticipantPayload] = Field(default_factory=list, max_length=100)
     top_k: int = Field(default=5, gt=0, le=100)
     semantic_top_n: int = Field(default=20, gt=0, le=500)
     min_score: float = Field(default=0.35, ge=0, le=1)
@@ -176,6 +178,8 @@ def _hit_payload(hit: RetrievalHit) -> dict[str, Any]:
     return {
         "memory": _memory_payload(hit.memory),
         "scores": {
+            "method": "semantic" if hit.embedding_similarity is not None else "keyed",
+            "match_type": hit.match_type,
             "embedding_similarity": hit.embedding_similarity,
             "rerank": hit.rerank_score,
             "scope": hit.scope_score,
@@ -207,6 +211,10 @@ def _game_knowledge_hit_payload(hit: GameKnowledgeHit) -> dict[str, Any]:
             "embedding_model": knowledge.embedding_model,
         },
         "scores": {
+            "method": (
+                "semantic" if hit.embedding_similarity is not None else "keyed"
+            ),
+            "match_type": hit.match_type,
             "embedding_similarity": hit.embedding_similarity,
             "rerank": hit.rerank_score,
             "scope": hit.scope_score,
@@ -236,6 +244,10 @@ def _game_slang_hit_payload(hit: GameSlangHit) -> dict[str, Any]:
             "embedding_model": slang.embedding_model,
         },
         "scores": {
+            "method": (
+                "semantic" if hit.embedding_similarity is not None else "keyed"
+            ),
+            "match_type": hit.match_type,
             "embedding_similarity": hit.embedding_similarity,
             "rerank": hit.rerank_score,
             "scope": hit.scope_score,
@@ -485,6 +497,14 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             text=text,
             game_id=managed.session.game_id,
             teammate_ids=managed.session.teammate_ids,
+            participants=tuple(
+                RetrievalParticipant(
+                    teammate_id=item.user_id,
+                    speaker_ref=item.speaker_ref,
+                    display_name=item.display_name,
+                )
+                for item in managed.session.participants
+            ),
             top_k=top_k,
             semantic_top_n=semantic_top_n,
             min_score=min_score,
@@ -499,6 +519,8 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             ) from error
         if not result.reranker_succeeded and services.metrics is not None:
             services.metrics.observe_rerank_fallback()
+        if services.metrics is not None:
+            services.metrics.observe_retrieval(result)
         return result
 
     @app.post("/v1/agent/sessions", status_code=201)
@@ -669,6 +691,11 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
                 "latency_ms": result.latency_ms,
                 "reranker_model": result.reranker_model,
                 "reranker_succeeded": result.reranker_succeeded,
+                "retrieval_mode": result.retrieval_mode,
+                "route_source": result.route_source,
+                "router_confidence": result.router_confidence,
+                "indexed_candidate_count": result.indexed_candidate_count,
+                "stage_latency_ms": dict(result.stage_latency_ms),
             },
         }
 
@@ -807,7 +834,19 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             user_id=user_id,
             text=payload.text,
             game_id=payload.game_id,
-            teammate_ids=tuple(payload.teammate_ids),
+            teammate_ids=tuple(
+                dict.fromkeys(
+                    (*payload.teammate_ids, *(item.user_id for item in payload.participants))
+                )
+            ),
+            participants=tuple(
+                RetrievalParticipant(
+                    teammate_id=item.user_id,
+                    speaker_ref=item.speaker_ref,
+                    display_name=item.display_name,
+                )
+                for item in payload.participants
+            ),
             top_k=payload.top_k,
             semantic_top_n=payload.semantic_top_n,
             min_score=payload.min_score,
@@ -822,6 +861,8 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
             ) from error
         if not result.reranker_succeeded and services.metrics is not None:
             services.metrics.observe_rerank_fallback()
+        if services.metrics is not None:
+            services.metrics.observe_retrieval(result)
         return {
             "context": result.context,
             "hits": [_hit_payload(item) for item in result.hits],
@@ -869,6 +910,11 @@ def create_app(container: ServiceContainer | None = None) -> FastAPI:
                 "latency_ms": result.latency_ms,
                 "reranker_model": result.reranker_model,
                 "reranker_succeeded": result.reranker_succeeded,
+                "retrieval_mode": result.retrieval_mode,
+                "route_source": result.route_source,
+                "router_confidence": result.router_confidence,
+                "indexed_candidate_count": result.indexed_candidate_count,
+                "stage_latency_ms": dict(result.stage_latency_ms),
             },
         }
 

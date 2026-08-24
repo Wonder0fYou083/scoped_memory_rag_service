@@ -25,6 +25,11 @@ from scoped_memory.models import (
     StoredToxicPhrase,
     StoredMemory,
 )
+from scoped_memory.retrieval.keying import knowledge_index_keys, slang_index_keys
+from scoped_memory.storage.base import (
+    IndexedGameKnowledgeMatch,
+    IndexedGameSlangMatch,
+)
 
 
 def _serialize_datetime(value: datetime | None) -> str | None:
@@ -49,9 +54,9 @@ class SQLiteMemoryRepository:
             version = int(
                 self._connection.execute("PRAGMA user_version").fetchone()[0]
             )
-            if version > 6:
+            if version > 7:
                 raise RuntimeError(
-                    f"database schema version {version} is newer than supported version 6"
+                    f"database schema version {version} is newer than supported version 7"
                 )
             self._connection.execute(
                 """
@@ -215,7 +220,86 @@ class SQLiteMemoryRepository:
                 )
                 """
             )
-            self._connection.execute("PRAGMA user_version=6")
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS memory_route_aliases (
+                    user_id INTEGER NOT NULL CHECK (user_id > 0),
+                    query_hash TEXT NOT NULL,
+                    slot TEXT NOT NULL,
+                    confidence REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY(user_id, query_hash, slot)
+                )
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_memory_route_alias_lookup
+                ON memory_route_aliases(user_id, query_hash, confidence DESC)
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS game_knowledge_keys (
+                    game_id TEXT NOT NULL,
+                    normalized_key TEXT NOT NULL,
+                    knowledge_id TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    priority INTEGER NOT NULL,
+                    PRIMARY KEY(game_id, normalized_key, knowledge_id, source),
+                    FOREIGN KEY(game_id, knowledge_id)
+                        REFERENCES game_knowledge(game_id, knowledge_id)
+                        ON DELETE CASCADE
+                )
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_game_knowledge_key_lookup
+                ON game_knowledge_keys(game_id, normalized_key, priority DESC)
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS game_slang_keys (
+                    game_id TEXT NOT NULL,
+                    normalized_key TEXT NOT NULL,
+                    slang_id TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    priority INTEGER NOT NULL,
+                    PRIMARY KEY(game_id, normalized_key, slang_id, source),
+                    FOREIGN KEY(game_id, slang_id)
+                        REFERENCES game_slang(game_id, slang_id)
+                        ON DELETE CASCADE
+                )
+                """
+            )
+            self._connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_game_slang_key_lookup
+                ON game_slang_keys(game_id, normalized_key, priority DESC)
+                """
+            )
+            knowledge_rows = self._connection.execute(
+                "SELECT count(*) FROM game_knowledge"
+            ).fetchone()[0]
+            knowledge_key_rows = self._connection.execute(
+                "SELECT count(*) FROM game_knowledge_keys"
+            ).fetchone()[0]
+            slang_rows = self._connection.execute(
+                "SELECT count(*) FROM game_slang"
+            ).fetchone()[0]
+            slang_key_rows = self._connection.execute(
+                "SELECT count(*) FROM game_slang_keys"
+            ).fetchone()[0]
+            if (
+                version < 7
+                or (knowledge_rows and not knowledge_key_rows)
+                or (slang_rows and not slang_key_rows)
+            ):
+                self._rebuild_key_indexes_locked()
+            self._connection.execute("PRAGMA user_version=7")
 
     def upsert(
         self,
@@ -325,6 +409,72 @@ class SQLiteMemoryRepository:
             ).fetchone()
         return self._from_row(row) if row is not None else None
 
+    def get_active_by_keys(
+        self, *, keys: tuple[MemoryKey, ...], at: datetime
+    ) -> list[StoredMemory]:
+        if not keys:
+            return []
+        user_ids = {key.user_id for key in keys}
+        if len(user_ids) != 1:
+            raise ValueError("all memory keys must belong to one user")
+        conditions = " OR ".join(
+            "(scope=? AND slot=? AND game_id=? AND teammate_id=?)" for _ in keys
+        )
+        parameters: list[object] = [next(iter(user_ids)), _serialize_datetime(at)]
+        for key in keys:
+            parameters.extend(
+                (key.scope.value, key.slot, key.game_id or "", key.teammate_id or 0)
+            )
+        with self._lock:
+            rows = self._connection.execute(
+                f"""SELECT * FROM memories
+                WHERE user_id=? AND (expires_at IS NULL OR expires_at > ?)
+                  AND ({conditions})""",
+                parameters,
+            ).fetchall()
+        memories = [self._from_row(row) for row in rows]
+        by_key = {memory.key: memory for memory in memories}
+        return [by_key[key] for key in keys if key in by_key]
+
+    def get_slot_aliases(
+        self, *, user_id: int, query_hash: str
+    ) -> tuple[str, ...]:
+        with self._lock:
+            rows = self._connection.execute(
+                """SELECT slot FROM memory_route_aliases
+                WHERE user_id=? AND query_hash=?
+                ORDER BY confidence DESC, slot""",
+                (user_id, query_hash),
+            ).fetchall()
+        return tuple(row["slot"] for row in rows)
+
+    def upsert_slot_alias(
+        self,
+        *,
+        user_id: int,
+        query_hash: str,
+        slot: str,
+        confidence: float,
+        now: datetime,
+    ) -> None:
+        with self._lock, self._connection:
+            self._connection.execute(
+                """INSERT INTO memory_route_aliases (
+                    user_id, query_hash, slot, confidence, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, query_hash, slot) DO UPDATE SET
+                    confidence=max(memory_route_aliases.confidence, excluded.confidence),
+                    updated_at=excluded.updated_at""",
+                (
+                    user_id,
+                    query_hash,
+                    slot,
+                    confidence,
+                    _serialize_datetime(now),
+                    _serialize_datetime(now),
+                ),
+            )
+
     def list_active(self, *, user_id: int, at: datetime) -> list[StoredMemory]:
         if user_id <= 0:
             raise ValueError("user_id must be positive")
@@ -363,6 +513,48 @@ class SQLiteMemoryRepository:
             ).fetchall()
         return [self._game_knowledge_from_row(row) for row in rows]
 
+    def search_game_knowledge_keys(
+        self, *, game_id: str, keys: tuple[str, ...], limit: int
+    ) -> list[IndexedGameKnowledgeMatch]:
+        if not keys or limit <= 0:
+            return []
+        placeholders = ",".join("?" for _ in keys)
+        with self._lock:
+            rows = self._connection.execute(
+                f"""WITH raw_matches AS (
+                    SELECT knowledge_id, priority, source,
+                           count(*) OVER (PARTITION BY knowledge_id) AS key_count,
+                           row_number() OVER (
+                               PARTITION BY knowledge_id
+                               ORDER BY priority DESC, source
+                           ) AS key_rank
+                    FROM game_knowledge_keys
+                    WHERE game_id=? AND normalized_key IN ({placeholders})
+                ), best_matches AS (
+                    SELECT knowledge_id, priority, source, key_count
+                    FROM raw_matches WHERE key_rank=1
+                )
+                SELECT knowledge.*, best.priority AS key_priority,
+                       best.source AS key_source, best.key_count AS key_count
+                FROM best_matches AS best
+                JOIN game_knowledge AS knowledge
+                  ON knowledge.game_id=?
+                 AND knowledge.knowledge_id=best.knowledge_id
+                ORDER BY best.priority DESC, best.key_count DESC,
+                         knowledge.importance DESC,
+                         knowledge.classification_confidence DESC,
+                         knowledge.knowledge_id
+                LIMIT ?""",
+                (game_id, *keys, game_id, limit),
+            ).fetchall()
+        return [
+            IndexedGameKnowledgeMatch(
+                self._game_knowledge_from_row(row), row["key_priority"],
+                row["key_count"], row["key_source"],
+            )
+            for row in rows
+        ]
+
     def list_game_slang(self, *, game_id: str) -> list[StoredGameSlang]:
         if not game_id.strip():
             raise ValueError("game_id cannot be empty")
@@ -375,6 +567,77 @@ class SQLiteMemoryRepository:
                 (game_id,),
             ).fetchall()
         return [self._game_slang_from_row(row) for row in rows]
+
+    def search_game_slang_keys(
+        self, *, game_id: str, keys: tuple[str, ...], limit: int
+    ) -> list[IndexedGameSlangMatch]:
+        if not keys or limit <= 0:
+            return []
+        placeholders = ",".join("?" for _ in keys)
+        with self._lock:
+            rows = self._connection.execute(
+                f"""WITH raw_matches AS (
+                    SELECT slang_id, priority, source,
+                           count(*) OVER (PARTITION BY slang_id) AS key_count,
+                           row_number() OVER (
+                               PARTITION BY slang_id
+                               ORDER BY priority DESC, source
+                           ) AS key_rank
+                    FROM game_slang_keys
+                    WHERE game_id=? AND normalized_key IN ({placeholders})
+                ), best_matches AS (
+                    SELECT slang_id, priority, source, key_count
+                    FROM raw_matches WHERE key_rank=1
+                )
+                SELECT slang.*, best.priority AS key_priority,
+                       best.source AS key_source, best.key_count AS key_count
+                FROM best_matches AS best
+                JOIN game_slang AS slang
+                  ON slang.game_id=? AND slang.slang_id=best.slang_id
+                ORDER BY best.priority DESC, best.key_count DESC,
+                         slang.importance DESC, slang.confidence DESC,
+                         slang.slang_id
+                LIMIT ?""",
+                (game_id, *keys, game_id, limit),
+            ).fetchall()
+        return [
+            IndexedGameSlangMatch(
+                self._game_slang_from_row(row), row["key_priority"],
+                row["key_count"], row["key_source"],
+            )
+            for row in rows
+        ]
+
+    def rebuild_key_indexes(self) -> tuple[int, int]:
+        with self._lock, self._connection:
+            return self._rebuild_key_indexes_locked()
+
+    def _rebuild_key_indexes_locked(self) -> tuple[int, int]:
+        self._connection.execute("DELETE FROM game_knowledge_keys")
+        self._connection.execute("DELETE FROM game_slang_keys")
+        knowledge_count = 0
+        for row in self._connection.execute("SELECT * FROM game_knowledge").fetchall():
+            knowledge = self._game_knowledge_from_row(row)
+            for key in knowledge_index_keys(knowledge):
+                self._connection.execute(
+                    """INSERT OR IGNORE INTO game_knowledge_keys
+                    (game_id, normalized_key, knowledge_id, source, priority)
+                    VALUES (?, ?, ?, ?, ?)""",
+                    (knowledge.game_id, key.value, knowledge.knowledge_id, key.source, key.priority),
+                )
+                knowledge_count += 1
+        slang_count = 0
+        for row in self._connection.execute("SELECT * FROM game_slang").fetchall():
+            slang = self._game_slang_from_row(row)
+            for key in slang_index_keys(slang):
+                self._connection.execute(
+                    """INSERT OR IGNORE INTO game_slang_keys
+                    (game_id, normalized_key, slang_id, source, priority)
+                    VALUES (?, ?, ?, ?, ?)""",
+                    (slang.game_id, key.value, slang.slang_id, key.source, key.priority),
+                )
+                slang_count += 1
+        return knowledge_count, slang_count
 
     def list_toxic_phrases(self) -> list[StoredToxicPhrase]:
         with self._lock:
@@ -405,6 +668,9 @@ class SQLiteMemoryRepository:
         with self._lock, self._connection:
             cursor = self._connection.execute(
                 "DELETE FROM memories WHERE user_id=?", (user_id,)
+            )
+            self._connection.execute(
+                "DELETE FROM memory_route_aliases WHERE user_id=?", (user_id,)
             )
         return cursor.rowcount
 
@@ -718,6 +984,9 @@ class SQLiteMemoryRepository:
             )
             session_cursor = self._connection.execute(
                 "DELETE FROM conversation_sessions WHERE owner_user_id=?", (user_id,)
+            )
+            self._connection.execute(
+                "DELETE FROM memory_route_aliases WHERE user_id=?", (user_id,)
             )
             return memory_cursor.rowcount, session_cursor.rowcount
 

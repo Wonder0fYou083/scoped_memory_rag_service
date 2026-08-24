@@ -286,10 +286,15 @@ async def main() -> None:
         )
     finally:
         connection.close()
+    repository = SQLiteMemoryRepository(args.database)
+    try:
+        _, slang_key_count = repository.rebuild_key_indexes()
+    finally:
+        repository.close()
     print(
         f"Imported {len(items)} rows into game_slang for game_id={args.game_id}; "
         f"embedding_model={embedding_model or 'none'}, generated={generated_count}, "
-        f"reused={len(items) - generated_count}."
+        f"reused={len(items) - generated_count}, slang_keys={slang_key_count}."
     )
 
 

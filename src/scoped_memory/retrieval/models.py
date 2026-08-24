@@ -12,6 +12,21 @@ from scoped_memory.models import (
 
 
 @dataclass(slots=True, frozen=True)
+class RetrievalParticipant:
+    teammate_id: int
+    speaker_ref: str
+    display_name: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.teammate_id <= 0:
+            raise ValueError("teammate_id must be positive")
+        if not self.speaker_ref.strip():
+            raise ValueError("speaker_ref cannot be empty")
+        if self.display_name is not None and not self.display_name.strip():
+            raise ValueError("display_name cannot be empty")
+
+
+@dataclass(slots=True, frozen=True)
 class RetrievalQuery:
     user_id: int
     text: str
@@ -20,6 +35,7 @@ class RetrievalQuery:
     top_k: int = 5
     semantic_top_n: int = 20
     min_score: float = 0.35
+    participants: tuple[RetrievalParticipant, ...] = ()
 
     def __post_init__(self) -> None:
         if self.user_id <= 0:
@@ -38,6 +54,11 @@ class RetrievalQuery:
             raise ValueError("teammate IDs must be positive")
         if len(self.teammate_ids) != len(set(self.teammate_ids)):
             raise ValueError("teammate IDs must be unique")
+        participant_ids = tuple(item.teammate_id for item in self.participants)
+        if len(participant_ids) != len(set(participant_ids)):
+            raise ValueError("retrieval participant IDs must be unique")
+        if any(item not in self.teammate_ids for item in participant_ids):
+            raise ValueError("retrieval participants must be included in teammate_ids")
 
 
 @dataclass(slots=True, frozen=True)
@@ -65,31 +86,34 @@ class RetrievalWeights:
 @dataclass(slots=True, frozen=True)
 class RetrievalHit:
     memory: StoredMemory
-    embedding_similarity: float
-    rerank_score: float
+    embedding_similarity: float | None
+    rerank_score: float | None
     scope_score: float
     recency_score: float
     combined_score: float
+    match_type: str = "semantic"
 
 
 @dataclass(slots=True, frozen=True)
 class GameKnowledgeHit:
     knowledge: StoredGameKnowledge
-    embedding_similarity: float
-    rerank_score: float
+    embedding_similarity: float | None
+    rerank_score: float | None
     scope_score: float
     recency_score: float
     combined_score: float
+    match_type: str = "semantic"
 
 
 @dataclass(slots=True, frozen=True)
 class GameSlangHit:
     slang: StoredGameSlang
-    embedding_similarity: float
-    rerank_score: float
+    embedding_similarity: float | None
+    rerank_score: float | None
     scope_score: float
     recency_score: float
     combined_score: float
+    match_type: str = "semantic"
 
 
 @dataclass(slots=True, frozen=True)
@@ -117,6 +141,11 @@ class RetrievalResult:
     latency_ms: float
     reranker_model: str
     reranker_succeeded: bool
+    retrieval_mode: str = "vector"
+    route_source: str = "vector"
+    router_confidence: float = 1.0
+    indexed_candidate_count: int = 0
+    stage_latency_ms: tuple[tuple[str, float], ...] = ()
 
     @property
     def toxic_phrase_hit(self) -> ToxicPhraseHit | None:

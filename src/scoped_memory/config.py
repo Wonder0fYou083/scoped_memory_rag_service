@@ -33,6 +33,12 @@ class Settings:
     jwt_audience: str = "voice-agent"
     requests_per_minute: int = 600
     log_level: str = "INFO"
+    retrieval_mode: str = "shadow"
+    router_model_path: Path | None = None
+    router_confidence_threshold: float = 0.85
+    router_timeout_ms: float = 100.0
+    keyed_fallback_cap: int = 5
+    shadow_sample_rate: float = 0.10
 
     def __post_init__(self) -> None:
         if self.retrieval_half_life_days <= 0:
@@ -57,6 +63,18 @@ class Settings:
             raise ValueError("SCOPED_MEMORY_JWT_SECRET is required")
         if self.jwt_secret is not None and len(self.jwt_secret) < 32:
             raise ValueError("SCOPED_MEMORY_JWT_SECRET must be at least 32 characters")
+        if self.retrieval_mode not in {"vector", "shadow", "keyed"}:
+            raise ValueError("SCOPED_MEMORY_RETRIEVAL_MODE must be vector, shadow, or keyed")
+        if self.retrieval_mode == "keyed" and self.router_model_path is None:
+            raise ValueError("SCOPED_MEMORY_ROUTER_MODEL_PATH is required in keyed mode")
+        if not 0 <= self.router_confidence_threshold <= 1:
+            raise ValueError("router confidence threshold must be within [0, 1]")
+        if self.router_timeout_ms <= 0:
+            raise ValueError("router timeout must be positive")
+        if self.keyed_fallback_cap <= 0:
+            raise ValueError("keyed fallback cap must be positive")
+        if not 0 <= self.shadow_sample_rate <= 1:
+            raise ValueError("shadow sample rate must be within [0, 1]")
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -93,4 +111,24 @@ class Settings:
                 os.environ.get("SCOPED_MEMORY_REQUESTS_PER_MINUTE", "600")
             ),
             log_level=os.environ.get("SCOPED_MEMORY_LOG_LEVEL", "INFO"),
+            retrieval_mode=os.environ.get(
+                "SCOPED_MEMORY_RETRIEVAL_MODE", "shadow"
+            ).strip().casefold(),
+            router_model_path=(
+                Path(os.environ["SCOPED_MEMORY_ROUTER_MODEL_PATH"])
+                if os.environ.get("SCOPED_MEMORY_ROUTER_MODEL_PATH")
+                else None
+            ),
+            router_confidence_threshold=float(
+                os.environ.get("SCOPED_MEMORY_ROUTER_CONFIDENCE", "0.85")
+            ),
+            router_timeout_ms=float(
+                os.environ.get("SCOPED_MEMORY_ROUTER_TIMEOUT_MS", "100")
+            ),
+            keyed_fallback_cap=int(
+                os.environ.get("SCOPED_MEMORY_KEYED_FALLBACK_CAP", "5")
+            ),
+            shadow_sample_rate=float(
+                os.environ.get("SCOPED_MEMORY_SHADOW_SAMPLE_RATE", "0.10")
+            ),
         )

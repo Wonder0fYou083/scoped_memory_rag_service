@@ -3,10 +3,9 @@
 ## Boundaries
 
 The API layer authenticates and validates transport data. `SessionMemoryService`
-owns extraction policy and write orchestration. `MemoryRetrievalService` owns
-hard filtering, candidate generation, reranking, and final scoring. Repository
-implementations own transactions and persistence, but never decide what an LLM
-claim means.
+owns extraction policy and write orchestration. `RetrievalModeService` selects
+the vector, shadow, or keyed read path. Repository implementations own
+transactions and persistence, but never decide what an LLM claim means.
 
 PostgreSQL is the production backend. SQLite is deliberately retained because it
 makes local development and policy tests deterministic and dependency-light.
@@ -32,6 +31,19 @@ HNSW cosine index. `expires_at` is nullable; a memory is active only while
 There is intentionally no foreign key from `source_event_ids` to conversation
 events. Memories can be imported by the bulk endpoint and can outlive a retained
 transcript. Evidence IDs are JSON provenance, not relational ownership.
+
+### Keyed retrieval tables
+
+`memory_route_aliases` maps `(user_id, normalized_query_hash, slot)` after a
+high-confidence local classifier decision. It contains neither query text nor
+memory content and is deleted with user data. Alias writes improve routing only;
+the read path never creates a durable memory.
+
+`game_knowledge_keys` and `game_slang_keys` map normalized title, term, tag,
+taxonomy, map, and Chinese n-gram keys to public corpus rows. Priority records
+the source strength, so exact titles and slang terms outrank taxonomy matches.
+SQLite schema version 7 and PostgreSQL migration `005_keyed_retrieval.sql`
+create and backfill these indexes.
 
 ### `conversation_sessions`
 
@@ -60,11 +72,44 @@ insertion.
   ordered event IDs must equal the extraction snapshot; memory upserts and the
   transition to `finalized` commit in one transaction.
 - Privacy deletion: memories and sessions are deleted in one transaction;
-  session-event foreign keys cascade transcript deletion.
+  session-event foreign keys cascade transcript deletion and route aliases are
+  deleted in the same operation.
+- Exact keyed retrieval: one parameterized lookup targets concrete
+  `(user_id, scope, slot, game_id, teammate_id)` tuples and rechecks expiry.
+- Public keyed retrieval: normalized query keys join the per-game key tables;
+  source priority, number of matched keys, importance, confidence, and stable ID
+  produce deterministic ordering.
 
 The executable SQL is in
 `src/scoped_memory/storage/postgres.py`; schema DDL is in
-`src/scoped_memory/migrations/postgres/001_initial.sql`.
+`src/scoped_memory/migrations/postgres/001_initial.sql` and
+`src/scoped_memory/migrations/postgres/005_keyed_retrieval.sql`.
+
+## Keyed routing and rollout
+
+Rules recognize the stable personal slots first. If rules, learned aliases, and
+public indexes all miss, a checksum-pinned local ONNX classifier can emit only
+manifest-approved slot, public-key, and scope labels. It cannot emit user,
+game, or teammate identifiers. Classification has a 100 ms default deadline;
+timeout or failure falls back to at most five memories after the same hard scope
+filter used by vector retrieval.
+
+For exact personal matches, the most-specific compatible scope wins within each
+slot: teammate-game, teammate-global, user-game, user-global. Trusted participant
+metadata narrows named-teammate queries. Expired, wrong-user, wrong-game, and
+unlisted-teammate memories cannot become candidates.
+
+Rollout modes are:
+
+- `vector`: existing embedding, cosine, and Qwen rerank behavior.
+- `shadow`: return the vector result; on a configured sample, run keyed retrieval
+  concurrently and expose sample, agreement, and keyed-latency stages.
+- `keyed`: keyed result is authoritative and no embedding or reranking provider
+  is called on the retrieval hot path. The local router asset is mandatory.
+
+The service exports retrieval-mode, route-source, and per-stage latency counters.
+Keep vector mode available for one rollback release and switch only after shadow
+quality meets the target corpus thresholds.
 
 ## Retrieval math
 

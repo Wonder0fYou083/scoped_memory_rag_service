@@ -1,0 +1,17 @@
+{
+  "model_name": "scoped-memory-router-distilmbert-v1",
+  "model_file": "model.onnx",
+  "tokenizer_file": "tokenizer.json",
+  "sha256": "REPLACE_WITH_MODEL_SHA256",
+  "activation": "sigmoid",
+  "labels": [
+    {"kind": "slot", "value": "communication_style"},
+    {"kind": "slot", "value": "preferred_role"},
+    {"kind": "slot", "value": "play_style"},
+    {"kind": "slot", "value": "coordination_style"},
+    {"kind": "slot", "value": "game_coordination"},
+    {"kind": "slot", "value": "preferred_language"},
+    {"kind": "scope", "value": "user"},
+    {"kind": "scope", "value": "teammate"}
+  ]
+}

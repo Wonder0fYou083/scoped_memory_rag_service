@@ -58,6 +58,23 @@ the run sustained 25.85 requests/s and measured 544 ms request p95. This path
 uses an in-memory repository to isolate model latency; PostgreSQL is measured
 separately below.
 
+## Keyed retrieval gates
+
+`benchmark/run_keyed_benchmark.py` evaluates 100 personal-memory queries against
+all four scopes. Its release gates are Recall@1 1.0, zero forbidden-scope hits,
+and warm p95 below 100 ms.
+
+`benchmark/run_keyed_corpus_benchmark.py` opens the source SQLite database
+read-only, backs it up to a temporary database, applies the current migration and
+key-index code there, and queries every stored knowledge title and slang term.
+The gates are knowledge Recall@1 at least 0.85, slang Recall@1 at least 0.95, and
+warm p95 below 100 ms. This is a self-key index test, not evidence that unseen
+paraphrases route correctly; production promotion still requires shadow traffic.
+
+On the 2026-08-24 local corpus snapshot, 388 knowledge and 1,024 slang queries
+achieved Recall@1 of 1.0 and 0.995 respectively, with 14.4 ms p95. The 100-query
+personal benchmark achieved Recall@1 1.0, zero forbidden hits, and 0.41 ms p95.
+
 ## Reproducing
 
 ```bash
